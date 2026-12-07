@@ -25,6 +25,8 @@ import { emojiImg } from './emoji.js';
 import { setAudioIndex, stopVoice } from './audio.js';
 import { createLearning } from './learn.js';
 import { createAlign } from './align.js';
+import { setupOffline } from './offline.js';
+import { createModelView } from './model3d.js';
 
 const DEG = Math.PI / 180;
 const STICKER_MIN_PX = 46;           // stickers stay tappable when far away
@@ -282,6 +284,7 @@ const inPath = (id) => pathIds().includes(id);
 const num = (n) => (getLang() === 'ne' ? toDeva(n) : String(n));
 function setCamPos(p) { camera.setPosition(p[0], p[1], p[2]); panoBox.setPosition(p[0], p[1], p[2]); }
 let learning = null;
+let offline = null;
 
 // ---------------------------------------------------------------- UI: text + chrome
 function toast(msg, kind = '') {
@@ -312,6 +315,7 @@ function applyI18n() {
   document.title = `${title.ne} · ${title.en}`;
   renderLangMenus();
   learning.renderLanding();
+  offline?.render();
   if (state.node) { updateWhere(); buildMinimap(); buildHotspots(); learning.render(); }
 }
 // moving between spots: the rings on the ground (and the minimap); no separate prev/next buttons
@@ -337,10 +341,15 @@ function buildHotspots() {
   clearHotspots();
   if (!state.node || state.screen !== 'tour' || state.busy) return;
   const n = state.node, ids = pathIds();
+  const hinted = learning.hintItem(), viewing = learning.viewingItem();
+  // pilot: the hinted person stands at another spot -> the ring that leads that way is what the edge arrow points to
+  const hintAt = state.stage?.pilot && hinted ? ids.indexOf(state.stage.spots.find((s) => s.item === hinted)?.node) : -1;
+  const here = ids.indexOf(n.id);
   for (const id of n.links.filter(inPath)) {
     const m = nodeById(id);
     const el = document.createElement('button');
-    el.className = 'hs hs-nav';
+    const toward = hintAt >= 0 && hintAt !== here && Math.sign(ids.indexOf(id) - here) === Math.sign(hintAt - here);
+    el.className = `hs hs-nav${toward ? ' is-hint' : ''}`;
     el.setAttribute('aria-label', `${ids.indexOf(id) < ids.indexOf(n.id) ? t('prevSpot') : t('nextSpot')}: ${num(ids.indexOf(id) + 1)}`);
     el.innerHTML = `<span class="ring">${icon('up')}</span>`;
     el.addEventListener('click', (e) => { e.stopPropagation(); goTo(id); });
@@ -349,16 +358,16 @@ function buildHotspots() {
     const k = Math.min(1, 4.5 / len);
     const w = [n.position[0] + d[0] * k, n.position[1] - n.camHeight + 0.05, n.position[2] + d[2] * k];
     hsLayer.appendChild(el);
-    hotspots.push({ el, world: new pc.Vec3(...w) });
+    hotspots.push({ el, world: new pc.Vec3(...w), hint: toward });
   }
-  const hinted = learning.hintItem();
   for (const sp of (state.stage?.spots || []).filter((s) => s.node === n.id)) {
-    const st = learning.itemState(sp.item);
+    const st0 = learning.itemState(sp.item);
+    const st = viewing === sp.item ? `${st0} viewing` : st0;      // pilot: to find / now viewing / seen (doc 5)
     if (st === 'hidden') continue;
     const w = state.tour.words[sp.item];
     const { at, ground } = spotWorld(n, sp);
     const el = document.createElement('button');
-    el.setAttribute('aria-label', st === 'found' ? `${w.ne} (${w.thr})` : t('unknownSpot'));
+    el.setAttribute('aria-label', st0 === 'found' ? `${w.ne} (${w.thr})` : t('unknownSpot'));
     el.addEventListener('click', (e) => { e.stopPropagation(); learning.tapItem(sp.item); });
     const isSticker = !!(w.emoji || w.pic);
     if (isSticker) {
@@ -370,30 +379,37 @@ function buildHotspots() {
       el.className = `hs hs-stk ${st}${ground ? ' on-ground' : ''}${w.person ? ' person' : ''}${w.figure ? ' figure' : ''}${hinted === sp.item ? ' is-hint' : ''}`;
       el.style.setProperty('--stage', state.stage.color);   // setProperty: no HTML parsing involved
       // still to be found: a copy under the picture carries the glow, so only its opacity has to be animated
-      const glow = st === 'active' ? `<span class="stk-art stk-glow" aria-hidden="true">${art}</span>` : '';
-      el.innerHTML = `${ground ? '<span class="stk-shadow" aria-hidden="true"></span>' : ''}${glow}<span class="stk-art" aria-hidden="true">${art}</span>${st === 'found' ? `<span class="stk-badge" aria-hidden="true">${icon('check')}</span>` : ''}`;
+      const glow = st0 === 'active' || viewing === sp.item ? `<span class="stk-art stk-glow" aria-hidden="true">${art}</span>` : '';
+      el.innerHTML = `${ground ? '<span class="stk-shadow" aria-hidden="true"></span>' : ''}${glow}<span class="stk-art" aria-hidden="true">${art}</span>${st0 === 'found' ? `<span class="stk-badge" aria-hidden="true">${icon('check')}</span>` : ''}`;
       const size = w.size || 1;
       const top = ground ? [at[0], at[1] + size, at[2]] : [at[0], at[1] + size / 2, at[2]];
       hsLayer.appendChild(el);
-      hotspots.push({ el, world: new pc.Vec3(...at), top: new pc.Vec3(...top), ground, fs: 0 });
+      hotspots.push({ el, world: new pc.Vec3(...at), top: new pc.Vec3(...top), ground, fs: 0, item: sp.item, hint: hinted === sp.item });
     } else {
       el.className = `hs hs-obj ${st}${hinted === sp.item ? ' is-hint' : ''}`;
-      el.innerHTML = `<span class="pin">${icon(st === 'found' ? 'check' : 'search')}</span>`;
+      el.innerHTML = `<span class="pin">${icon(st0 === 'found' ? 'check' : 'search')}</span>`;
       hsLayer.appendChild(el);
-      hotspots.push({ el, world: new pc.Vec3(...at) });
+      hotspots.push({ el, world: new pc.Vec3(...at), item: sp.item, hint: hinted === sp.item });
     }
   }
 }
 const _scr = new pc.Vec3();
 const _scrTop = new pc.Vec3();
 const _fwd = new pc.Vec3();
+const edge = { el: null, yaw: 0 };
 function updateHotspots() {
-  if (!hotspots.length) return;
+  let arrow = null;
   const fwd = camera.forward, cp = camera.getPosition();
   for (const h of hotspots) {
     _fwd.sub2(h.world, cp);
-    if (_fwd.dot(fwd) <= 0.05) { h.el.style.display = 'none'; continue; }
-    camera.camera.worldToScreen(h.world, _scr);
+    const behind = _fwd.dot(fwd) <= 0.05;
+    if (!behind) camera.camera.worldToScreen(h.world, _scr);
+    // pilot: the hinted thing is out of view -> an arrow at the side to turn to (doc 5)
+    if (h.hint && state.stage?.pilot && (behind || _scr.x < 0 || _scr.x > window.innerWidth)) {
+      edge.yaw = camYawFor([_fwd.x, 0, _fwd.z]);
+      arrow = angDiff(view.yaw, edge.yaw) > 0 ? 'left' : 'right';
+    }
+    if (behind) { h.el.style.display = 'none'; continue; }
     h.el.style.display = '';
     if (!h.top) { h.el.style.transform = `translate(${_scr.x}px, ${_scr.y}px) translate(-50%, -50%)`; continue; }
     // sticker: font-size = projected height of its world size, so it keeps its place and scale as you move
@@ -403,6 +419,50 @@ function updateHotspots() {
     if (Math.abs(fs - h.fs) > 0.5) { h.el.style.fontSize = `${fs.toFixed(1)}px`; h.fs = fs; }
     h.el.style.transform = `translate(${_scr.x}px, ${_scr.y}px) translate(-50%, ${h.ground ? '-100%' : '-50%'})`;
   }
+  edge.el ||= $('#edge-arrow');
+  edge.el.classList.toggle('hidden', !arrow || !!topModal());
+  if (arrow) edge.el.dataset.side = arrow;
+}
+
+// ---------------------------------------------------------------- pilot: turn to what was tapped, and back (doc 6)
+// The card covers the right half (landscape) or the bottom half (portrait), so the person is turned to the middle
+// of the half that stays free. Reduced motion: the view jumps instead of turning.
+const FOCUS_MS = 700, FOCUS_FOV = 55;
+let savedView = null;
+function turnView(to, ms = FOCUS_MS) {
+  if (reducedMotion.matches || !ms) { Object.assign(view, to); applyView(); return Promise.resolve(); }
+  const from = { ...view }, dy = angDiff(from.yaw, to.yaw);
+  return animate(ms, (k) => {
+    const e = easeInOut(k);
+    view.yaw = from.yaw + dy * e; view.pitch = lerp(from.pitch, to.pitch, e); view.fov = lerp(from.fov, to.fov, e);
+    applyView();
+  });
+}
+function focusOn(item) {
+  const h = hotspots.find((x) => x.item === item);
+  if (!h) return;
+  const cp = camera.getPosition();
+  const p = h.top ? new pc.Vec3().lerp(h.world, h.top, 0.6) : h.world;
+  const d = [p.x - cp.x, p.y - cp.y, p.z - cp.z];
+  const tanV = Math.tan(FOCUS_FOV * DEG / 2), tanH = tanV * window.innerWidth / window.innerHeight;
+  const wide = window.innerWidth >= window.innerHeight;
+  const yaw = camYawFor(d) - (wide ? Math.atan(0.5 * tanH) / DEG : 0);
+  const pitch = Math.atan2(d[1], Math.hypot(d[0], d[2])) / DEG - (wide ? 0 : Math.atan(0.5 * tanV) / DEG);
+  savedView ||= { ...view };
+  turnView({ yaw, pitch: clamp(pitch, -85, 85), fov: FOCUS_FOV });
+}
+function unfocus() {
+  if (!savedView) return;
+  const v = savedView;
+  savedView = null;
+  turnView(v);
+}
+// after the pilot intro: a finger taps the first person still to find, once (doc 4)
+function demoTap() {
+  const h = hotspots.find((x) => x.el.classList.contains('active') && x.el.style.display !== 'none');
+  if (!h) return;
+  h.el.classList.add('demo-tap');
+  setTimeout(() => h.el.classList.remove('demo-tap'), 2600);
 }
 
 // ---------------------------------------------------------------- minimap
@@ -712,6 +772,8 @@ async function startStage(stageId, nodeId, { intro = true } = {}) {
   if (state.busy) return;
   state.stage = state.tour.stages.find((s) => s.id === stageId) || null;
   learning.setStage(state.stage?.id);
+  document.body.classList.toggle('pilot', !!state.stage?.pilot);
+  savedView = null;
   state.screen = 'tour';
   showTourUI(true);
   const node = (nodeId && inPath(nodeId) && nodeById(nodeId)) || nodeById(state.stage?.start || state.tour.start);
@@ -724,6 +786,7 @@ function toLanding() {
   enterSeq++;
   stopVoice();
   learning.setStage(null);              // also drops a game queued to open after the last word card
+  document.body.classList.remove('pilot');
   for (const id of ['stage-intro', 'word-card', 'activity', 'passport']) closeModal($('#' + id));
   state.screen = 'landing';
   clearHotspots();
@@ -762,8 +825,11 @@ learning = createLearning({
   tour: state.tour, refresh: refreshLearningViews, toast,
   onPickStage: (id) => startStage(id),
   onLeaveStage: toLanding,
+  models: createModelView(app),
+  onWordOpen: focusOn, onWordClose: unfocus, onIntroDone: demoTap,
 });
 
+offline = setupOffline({ tour: state.tour, toast });
 $('#btn-reset').addEventListener('click', () => openModal($('#reset-ask'), '#ra-no'));
 $('#ra-no').addEventListener('click', () => closeModal($('#reset-ask')));
 $('#ra-yes').addEventListener('click', () => {
@@ -773,6 +839,8 @@ $('#ra-yes').addEventListener('click', () => {
   $('.stage-card')?.focus();
 });
 $('#btn-home').addEventListener('click', toLanding);
+$('#btn-help').addEventListener('click', () => learning.showIntro());
+$('#edge-arrow').addEventListener('click', () => turnView({ ...view, yaw: edge.yaw }, 600));
 $('#btn-passport').addEventListener('click', () => learning.openPassport());
 $('#landing-passport').addEventListener('click', () => learning.openPassport());
 $('#btn-lang').addEventListener('click', () => toggleLangMenu());
@@ -784,6 +852,7 @@ let pressedOn = null;
 document.addEventListener('pointerdown', (e) => { pressedOn = e.target; }, true);
 ['word-card', 'activity', 'passport', 'stage-intro', 'reset-ask'].forEach((id) => $('#' + id).addEventListener('click', (e) => {
   if (e.target.id !== id || pressedOn !== e.target) return;
+  if (id === 'stage-intro' && e.target.classList.contains('pilot')) return;   // learn.js: any tap starts, after a short lock
   if (id === 'word-card') learning.closeWord(); else closeModal(e.target);
 }));
 document.querySelectorAll('[data-icon]').forEach((el) => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)));

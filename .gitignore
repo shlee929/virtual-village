@@ -4,9 +4,13 @@
 !/.gitignore
 !/.nojekyll
 !/index.html
+!/sw.js
+!/manifest.webmanifest
 !/styles.css
 !/src/
 !/vendor/
 !/assets/
 # Splat .ply files are not loaded by the app (it uses the .sog files)
 /assets/splats/*.ply
+# 3D model sources (generator input, raw TRELLIS output, shrink script) stay local
+/assets/models/src/

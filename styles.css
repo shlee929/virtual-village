@@ -5,7 +5,73 @@
    and a bottom sheet in the tour. The 360 photos / 3D view are never filtered.
    Font: Malgun Gothic (Windows) everywhere. It has no Devanagari, so Nepali and Tharu use Mukta; phones and Macs
    have no Malgun Gothic (it may not be published as a web font) and all use the web font Noto Sans KR instead.
+   Both web fonts are served from assets/fonts so the app works offline: Mukta's Devanagari and Noto Sans KR's
+   Latin only (Korean is the research team's UI; it falls back to the device's own Korean font).
    Emoji are picture files (assets/emoji), the same on every device. */
+@font-face {
+  font-family: 'Mukta';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(assets/fonts/mukta-devanagari-400.woff2) format('woff2');
+  unicode-range: U+0900-097F, U+1CD0-1CF4, U+1CF7-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B0A;
+}
+@font-face {
+  font-family: 'Mukta';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(assets/fonts/mukta-devanagari-600.woff2) format('woff2');
+  unicode-range: U+0900-097F, U+1CD0-1CF4, U+1CF7-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B0A;
+}
+@font-face {
+  font-family: 'Mukta';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(assets/fonts/mukta-devanagari-700.woff2) format('woff2');
+  unicode-range: U+0900-097F, U+1CD0-1CF4, U+1CF7-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B0A;
+}
+@font-face {
+  font-family: 'Mukta';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url(assets/fonts/mukta-devanagari-800.woff2) format('woff2');
+  unicode-range: U+0900-097F, U+1CD0-1CF4, U+1CF7-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B0A;
+}
+@font-face {
+  font-family: 'Noto Sans KR';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(assets/fonts/notosanskr-latin-ext-400.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Noto Sans KR';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(assets/fonts/notosanskr-latin-400.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Noto Sans KR';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(assets/fonts/notosanskr-latin-ext-400.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Noto Sans KR';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(assets/fonts/notosanskr-latin-400.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 :root {
   --ink: #16202e; --ink-2: #566173; --ink-3: #98a1b0;
   --line: rgba(22, 32, 46, .12);
@@ -95,6 +161,8 @@ body:not(.in-tour) .tour-ui { display: none !important; }
   font-family: var(--f-display); font-weight: 700; font-size: 20px; background: var(--glass); color: var(--ink); box-shadow: var(--float);
   transition: transform var(--t-fast) var(--ease); }
 .hud-pill .ic { color: var(--coral); }
+#btn-offline.ready .ic { color: var(--leaf); }
+#btn-offline.busy { background: conic-gradient(color-mix(in srgb, var(--leaf) 45%, #fff) calc(var(--p, 0) * 1%), var(--glass) 0); }
 .hud-pill:active { transform: translateY(2px); }
 .lang-btn { font-family: var(--f-display); font-weight: 700; font-size: 19px; }
 
@@ -228,6 +296,7 @@ body:not(.in-tour) .tour-ui { display: none !important; }
   box-shadow: 0 0 0 4px rgba(255, 255, 255, .35), 0 8px 18px rgba(0, 0, 0, .35); transition: transform var(--t-fast) var(--spring); }
 .hs-nav .ring .ic { width: 30px; height: 30px; stroke-width: 3; }
 .hs-nav:hover .ring { transform: scale(1.1); }
+.hs-nav.is-hint .ring { background: var(--stage, #fff); color: #fff; box-shadow: 0 0 0 4px #fff, 0 0 0 12px rgba(255, 255, 255, .6), 0 8px 16px rgba(0, 0, 0, .35); }
 .hs-obj { width: 60px; height: 60px; place-items: center; }
 .hs-obj .pin { position: relative; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; background: var(--sun); color: var(--ink);
   box-shadow: 0 0 0 4px #fff, 0 8px 16px rgba(0, 0, 0, .35); }
@@ -516,6 +585,8 @@ body.aligning #mission, body.aligning .hs-obj, body.aligning .hs-stk { display: 
   .seg .chip { flex: 1; min-width: 0; min-height: 42px; padding: 0 4px; font-size: clamp(12.5px, 4vw, 15px); }
   .hud-pill, .hud-btn, .icon-btn { height: 50px; }
   .hud-btn, .icon-btn { width: 50px; }
+  #btn-offline { width: 50px; padding: 0; justify-content: center; }
+  #btn-offline span { display: none; }       /* the label is in aria-label; progress shows as the fill */
   .stage-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-self: start; }
   .stage-card { border-radius: 22px; box-shadow: 0 5px 0 color-mix(in srgb, var(--stage) 55%, #000), 0 12px 24px rgba(0, 0, 0, .3); }
   .stage-card:hover { transform: none; }
@@ -656,6 +727,188 @@ body.aligning #mission, body.aligning .hs-obj, body.aligning .hs-stk { display: 
   .facts .emo { width: 22px; height: 22px; font-size: 13px; }
   .facts small { font-size: 12px; }
   #wc-ok { min-height: 44px; }
+}
+
+/* ---------------------------------------------------------------- pilot stage (UI/UX proposal; tour.json stages[*].pilot) */
+/* Only the pilot stage gets these; the other stages keep the screens above. */
+body:not(.pilot) .pilot-only { display: none !important; }
+body.pilot { --mission-w: calc(320px + var(--gap)); }
+
+/* hotspots: to find (white glow, as before) / now viewing (stage-colour glow, light on the ground) / seen (check, picture not dimmed) */
+body.pilot .hs-stk.viewing .stk-glow { position: absolute; inset: 0; opacity: 1; animation: none;
+  filter: drop-shadow(0 0 3px var(--stage)) drop-shadow(0 0 9px var(--stage)) drop-shadow(0 0 16px #fff); }
+body.pilot .hs-stk.viewing .stk-shadow { width: 1.05em; height: .24em; bottom: -.1em;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .95), rgba(255, 244, 200, .55) 55%, transparent); }
+body.pilot .hs-stk.found .stk-art { opacity: 1; }
+body.pilot:has(#word-card[data-mode="culture"]) .hs-stk.viewing .stk-glow { animation: glow-slow 1.6s ease-in-out infinite alternate; }
+@keyframes glow-slow { from { opacity: .35; } to { opacity: 1; } }
+/* the finger that shows the first tap */
+.hs.demo-tap::after { content: ""; position: absolute; left: 50%; top: 45%; width: 58px; height: 58px; pointer-events: none;
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff' stroke='%2316202e' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15V4a2 2 0 0 1 4 0v5.5a2 2 0 0 1 4 .5v1a2 2 0 0 1 3 1z'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .4)); animation: tap 1.2s ease-in-out 2; }
+@keyframes tap { 0%, 100% { transform: translate(-10%, 30%); } 45% { transform: translate(-10%, 0) scale(.88); } }
+
+/* the hinted thing is out of view: an arrow at that edge (clear of the stage panel) */
+.edge-arrow { position: fixed; z-index: 13; top: 50%; width: 64px; height: 64px; border: 0; border-radius: 50%; display: grid; place-items: center;
+  background: var(--sun); color: var(--ink); box-shadow: var(--float), 0 0 0 4px #fff; transform: translateY(-50%); animation: nudge .8s ease-in-out infinite alternate; }
+.edge-arrow .ic { width: 36px; height: 36px; stroke-width: 3; }
+.edge-arrow[data-side="right"] { right: calc(var(--gap) + var(--safe-r)); }
+.edge-arrow[data-side="left"] { left: calc(var(--gap) + var(--safe-l) + var(--mission-w, 0px)); }
+.edge-arrow[data-side="left"] .ic { transform: scaleX(-1); }
+@keyframes nudge { to { margin-left: 8px; } }
+.edge-arrow[data-side="left"] { animation-direction: alternate-reverse; }
+
+/* stage panel: "find this person", the feast table as progress, labelled buttons */
+.m-find { margin: 0 0 4px; font-weight: 700; font-size: 14px; color: var(--ink-2); }
+.m-find:empty { display: none; }
+.dots.feast { padding: 6px 8px; border-radius: 16px; background: #f1dfc0; box-shadow: inset 0 -4px 0 #d9bf95; }
+.dots.feast li { background: #fff; box-shadow: inset 0 0 0 2px #e4cfa9; }
+.dots.feast li.found { background: #fff; box-shadow: inset 0 0 0 2px #e4cfa9; }
+body.pilot .m-actions .hud-btn { width: auto; padding: 0 14px 0 10px; display: inline-flex; gap: 6px; font-weight: 700; font-size: 15px; }
+#btn-help { width: 52px; }
+
+/* intro: the request, three pictures (how), the stamp (why), a big start button with a tapping finger */
+body.pilot #si-items { display: none; }
+#stage-intro.pilot .intro-card { width: min(640px, 100%); }
+#stage-intro.pilot .intro-card h3 { font-size: 26px; }
+#si-say { justify-self: center; }
+.si-how { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.si-how li { display: grid; justify-items: center; align-content: start; gap: 4px; font-size: 14px; font-weight: 700; line-height: 1.2; }
+.si-pic { width: 58px; height: 58px; border-radius: 18px; display: grid; place-items: center; background: var(--surface-2); }
+.si-pic .ic { width: 32px; height: 32px; }
+.si-glow { background: #fff; box-shadow: 0 0 0 3px #fff, 0 0 14px 5px var(--sun); }
+.si-why .si-pic { background: color-mix(in srgb, var(--stage) 18%, #fff); color: var(--stage); }
+#si-start { position: relative; }
+.si-finger { position: absolute; right: -8px; bottom: -18px; color: var(--ink); animation: tap 1.2s ease-in-out infinite; }
+.si-finger .ic { width: 38px; height: 38px; fill: #fff; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
+
+/* word card beside the person: right half (landscape) / bottom half (portrait); the scene stays visible */
+#word-card.pilot { place-items: center end; background: radial-gradient(ellipse 60% 80% at 25% 50%, transparent 40%, rgba(12, 18, 30, .5)); backdrop-filter: none; overflow: hidden; }
+#word-card.pilot .word-card { width: min(calc(50vw - 12px), 520px); margin: 0; grid-template-columns: minmax(0, 1fr); gap: 10px;
+  max-height: calc(100dvh - 40px - var(--safe-t) - var(--safe-b)); overflow-y: auto; overscroll-behavior: contain; }
+#word-card.pilot .wc-media { display: none; }
+/* the stage panel would cover the person the view turned to */
+body.pilot:has(#word-card:not(.hidden)) :is(#mission, #topbar, #minimap, #walk-pad) { visibility: hidden; }
+#word-card.pilot .wc-text { padding: 0; gap: 8px; }
+#word-card.pilot #wc-close { position: absolute; z-index: 3; top: 10px; right: 10px; }
+#word-card.pilot .wc-story { margin-right: 58px; }
+.wc-story { display: grid; gap: 2px; padding: 8px 12px; border-radius: 16px 16px 16px 4px; background: var(--sun-2); cursor: pointer; }
+.wc-story:empty { display: none; }
+.wc-story p { font-size: 16px; font-weight: 600; line-height: 1.35; }
+.wc-story .tr-line { font-size: 13px; }
+#word-card.pilot .tri { gap: 14px; }
+#word-card.pilot .tri-thr { position: relative; background: color-mix(in srgb, var(--stage) 14%, #fff); box-shadow: inset 0 0 0 3px var(--stage); }
+#word-card.pilot .tri-thr .tag { background: var(--stage); }
+#word-card.pilot .tri-thr .tri-word { font-size: 42px; font-weight: 800; line-height: 1.15; }
+#word-card.pilot .tri-thr .icon-btn { width: 58px; height: 58px; background: var(--stage); color: #fff; box-shadow: 0 4px 0 color-mix(in srgb, var(--stage) 62%, #000); }
+#word-card.pilot .tri-thr::after { content: ""; position: absolute; left: 50%; bottom: -15px; width: 0; height: 0; transform: translateX(-50%);
+  border: 9px solid transparent; border-top: 9px solid var(--stage); border-bottom: 0; }
+#word-card.pilot .tri-ne { background: color-mix(in srgb, var(--stage) 6%, #fff); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--stage) 55%, #fff); }
+#word-card.pilot .tri-ne .tri-word { font-size: 34px; }
+#word-card.pilot .tri-en { padding: 2px 6px 2px 12px; }
+#word-card.pilot .tri-en .tri-word { font-size: 16px; }
+#word-card.pilot .tri-en .icon-btn { width: 44px; height: 44px; }
+.ko-fold { display: inline; font-size: 13px; color: var(--ink-2); }
+.ko-fold summary { display: inline; cursor: pointer; padding: 0 6px; border-radius: 8px; background: var(--surface-3); list-style: none; }
+.ko-fold summary::-webkit-details-marker { display: none; }
+.pill-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 46px; padding: 4px 16px 4px 12px; border: 0; border-radius: 999px;
+  background: var(--surface-2); color: var(--ink); font-weight: 700; box-shadow: var(--drop); }
+.pill-btn .ic { width: 22px; height: 22px; }
+.pill-btn.need, .pill-btn.heard { position: relative; }
+#word-card.pilot .wc-say { grid-template-columns: auto minmax(0, 1fr); padding: 0; border: 0; gap: 10px; }
+#word-card.pilot .wc-say p[lang="ne"] { font-size: 15px; color: var(--ink-2); }
+.wc-extra { display: flex; flex-wrap: wrap; gap: 8px; }
+.wc-extra:empty { display: none; }
+.wc-extra .pill-btn { background: color-mix(in srgb, var(--stage) 14%, #fff); }
+/* 3D / culture buttons first: lower down they end up under the sticky "next" button on phones */
+#word-card.pilot .wc-extra { order: -1; margin-right: 52px; }
+#word-card.pilot #wc-ok { position: sticky; bottom: 0; gap: 8px; }
+
+/* 3D object / culture window inside the card */
+.wc-pane { display: none; align-self: stretch; }   /* .word-card centres its items; the pane must fill the card */
+#word-card[data-mode="model"] .wc-text, #word-card[data-mode="culture"] .wc-text { display: none; }
+#word-card[data-mode="model"], #word-card[data-mode="culture"] { background: rgba(12, 18, 30, .18); }
+#word-card[data-mode] .word-card:has(.wc-pane:not(:empty)) { height: min(calc(100dvh - 40px - var(--safe-t) - var(--safe-b)), 440px); overflow: hidden; grid-template-rows: minmax(0, 1fr); }
+#word-card[data-mode="model"] .wc-pane { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 10px; min-height: 0; }
+/* the card is see-through only inside the model window: its white comes from the window's own shadow */
+#word-card[data-mode="model"] .word-card { background: transparent; }
+/* nothing of the village HUD may show through the model window */
+body:has(#word-card[data-mode="model"]) :is(#hotspots, .tour-ui) { visibility: hidden; }
+.wc-model { position: relative; min-height: 0; border-radius: 18px; box-shadow: 0 0 0 100vmax #fff; touch-action: none; cursor: grab; display: grid; place-items: center; }
+.wc-model-wait { font-size: 90px; line-height: 1; opacity: .5; }
+.wc-model-wait img { width: 1em; height: 1em; }
+.wc-model.ready .wc-model-wait { display: none; }
+.wc-back { position: absolute; z-index: 3; top: 10px; left: 10px; }
+#word-card[data-mode] #wc-close { z-index: 3; }
+.model-side { position: relative; z-index: 1; display: grid; align-content: start; justify-items: center; gap: 8px; padding-top: 46px; text-align: center; }
+.model-name { display: grid; line-height: 1.2; }
+.model-name b { font-family: var(--f-display); font-size: 24px; }
+.model-name span { font-size: 15px; color: var(--ink-2); }
+.model-facts { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; }
+.fact-btn { width: 40px; height: 40px; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); font-size: 22px; box-shadow: var(--drop); }
+.fact-btn.on { background: var(--sun); }
+.model-fact { font-size: 14px; line-height: 1.3; }
+.model-fact .emo-img { width: 1.4em; height: 1.4em; }
+#word-card[data-mode="culture"] .wc-pane { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; min-height: 0; }
+#word-card[data-mode="culture"] .wc-back { position: static; justify-self: start; min-height: 48px; }
+.wc-culture { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; gap: 4px; text-align: center; }
+.wc-culture:has(> img) { grid-template-rows: minmax(0, 1fr) auto auto; }
+.wc-culture iframe, #yt-slot { width: 100%; height: 100%; min-height: 160px; border: 0; border-radius: 14px; }
+.wc-culture img { height: 100%; max-width: 100%; min-height: 0; object-fit: contain; }
+.wc-culture p[lang="ne"] { font-size: 18px; font-weight: 600; }
+
+/* phones upright: the bottom sheet gets a row for "find this person"; button labels go under the icons */
+@media (max-width: 699px) {
+  body.pilot #mission { grid-template-areas: "dots dots" "find find" "target actions" "hint hint"; }
+  body.pilot .m-find { grid-area: find; }
+  body.pilot .m-actions .hud-btn { flex-direction: column; width: 58px; height: 58px; padding: 4px 2px; gap: 0; font-size: 11px; line-height: 1.1; }
+  .dots.feast li { width: 30px; height: 30px; }
+}
+@media (orientation: portrait) {
+  body.pilot { --mission-w: 0px; }
+  #word-card.pilot { place-items: end center; background: radial-gradient(ellipse 90% 50% at 50% 25%, transparent 40%, rgba(12, 18, 30, .5)); }
+  #word-card.pilot .word-card { width: 100%; max-height: calc(52dvh - var(--safe-b)); }
+  #word-card[data-mode] .word-card:has(.wc-pane:not(:empty)) { height: calc(52dvh - var(--safe-b)); }
+}
+/* phones held sideways (852x270, 640x280 in the proposal): everything without scrolling */
+@media (max-height: 520px) and (min-width: 600px) {
+  body.pilot { --mission-w: calc(280px + var(--gap)); }
+  #word-card.pilot .word-card { max-height: calc(100dvh - 16px - var(--safe-t) - var(--safe-b)); gap: 6px; }
+  #word-card[data-mode] .word-card:has(.wc-pane:not(:empty)) { height: calc(100dvh - 16px - var(--safe-t) - var(--safe-b)); }
+  #word-card.pilot #wc-close { width: 44px; height: 44px; top: 8px; right: 8px; }
+  #word-card.pilot .tri { gap: 10px; }
+  #word-card.pilot .tri-row .tag { display: none; }
+  #word-card.pilot .tri-thr .tri-word { font-size: 28px; }
+  #word-card.pilot .tri-thr .icon-btn { width: 46px; height: 46px; }
+  #word-card.pilot .tri-ne .tri-word { font-size: 24px; }
+  #word-card.pilot .tri-en .icon-btn, #word-card.pilot .tri-ne .icon-btn { width: 40px; height: 40px; }
+  .wc-story p { font-size: 14px; } .wc-story .tr-line { display: none; }
+  .wc-story { padding: 4px 10px; }
+  #word-card.pilot .wc-say p[lang="ne"] { display: none; }
+  .pill-btn { min-height: 44px; font-size: 14px; }
+  .model-side { padding-top: 40px; gap: 4px; }
+  .model-name b { font-size: 20px; }
+  .wc-model-wait { font-size: 64px; }
+  #stage-intro.pilot .si-art { display: none; }
+  #stage-intro.pilot .intro-card { padding-top: 12px; }
+  #stage-intro.pilot .intro-card h3 { font-size: 19px; }
+  #stage-intro.pilot #si-tr { font-size: 13px; }
+  #si-say { width: 44px; height: 44px; }
+  .si-pic { width: 44px; height: 44px; border-radius: 14px; }
+  .si-pic .ic { width: 26px; height: 26px; }
+  .si-how li { font-size: 12px; }
+  #stage-intro.pilot #si-start { min-height: 48px; font-size: 19px; }
+  body.pilot .m-actions .hud-btn { height: 44px; font-size: 13px; padding: 0 10px 0 8px; }
+  /* stage panel: one row of dishes, smaller picture, so the hint buttons stay on screen */
+  body.pilot #mission { top: calc(var(--gap) + 50px + var(--safe-t)); padding: 6px 10px; }
+  .dots.feast { flex-wrap: nowrap; gap: 4px; padding: 4px 6px; margin-bottom: 4px; }
+  .dots.feast li { width: 28px; height: 28px; font-size: 18px; }
+  body.pilot .m-find { font-size: 12px; margin: 0; }
+  body.pilot #mission .guide-btn { width: 44px; height: 44px; }
+  body.pilot .m-word .w { font-size: 24px; }
+  body.pilot .m-actions { margin-top: 4px; }
+  body.pilot .m-hint { margin-top: 4px; padding: 2px 8px; font-size: 14px; } body.pilot .m-hint b { font-size: 17px; }
+  body.pilot #mission .m-target { gap: 10px; }
 }
 
 /* ---------------------------------------------------------------- reduced motion */

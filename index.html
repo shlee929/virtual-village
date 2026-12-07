@@ -6,11 +6,11 @@
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#1b2535">
   <title>नेपाल भर्चुअल गाउँ · Nepal Virtual Village</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700;800&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=cd465fb1">
-  <script type="importmap">{"imports": {"playcanvas": "./vendor/playcanvas.mjs", "./src/activities.js": "./src/activities.js?v=cd465fb1", "./src/align.js": "./src/align.js?v=cd465fb1", "./src/audio.js": "./src/audio.js?v=cd465fb1", "./src/emoji.js": "./src/emoji.js?v=cd465fb1", "./src/i18n.js": "./src/i18n.js?v=cd465fb1", "./src/icons.js": "./src/icons.js?v=cd465fb1", "./src/learn.js": "./src/learn.js?v=cd465fb1", "./src/ui.js": "./src/ui.js?v=cd465fb1"}}</script>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css?v=pilot1a">
+  <script type="importmap">{"imports": {"playcanvas": "./vendor/playcanvas.mjs", "./src/activities.js": "./src/activities.js?v=pilot1a", "./src/align.js": "./src/align.js?v=pilot1a", "./src/audio.js": "./src/audio.js?v=pilot1a", "./src/emoji.js": "./src/emoji.js?v=pilot1a", "./src/i18n.js": "./src/i18n.js?v=pilot1a", "./src/icons.js": "./src/icons.js?v=pilot1a", "./src/learn.js": "./src/learn.js?v=pilot1a", "./src/model3d.js": "./src/model3d.js?v=pilot1a", "./src/offline.js": "./src/offline.js?v=pilot1a", "./src/ui.js": "./src/ui.js?v=pilot1a"}}</script>
 </head>
 <body>
   <canvas id="app" aria-label="360° / 3D"></canvas>
@@ -27,6 +27,7 @@
       <div class="land-tools">
         <div class="seg" id="lang-chips" role="group" data-i18n-aria="langLabel"></div>
         <button id="landing-passport" class="hud-pill" data-icon="award" data-i18n-aria="passport"><span id="land-pp-count"></span></button>
+        <button id="btn-offline" class="hud-pill"></button>
         <button id="btn-reset" class="hud-btn hidden" data-icon="restart" data-i18n-aria="reset"></button>
       </div>
     </header>
@@ -37,6 +38,7 @@
   <header id="topbar" class="tour-ui">
     <button id="btn-home" class="hud-btn" data-icon="map" data-i18n-aria="home"></button>
     <div class="top-actions">
+      <button id="btn-help" class="hud-btn tour-ui pilot-only" data-icon="help" data-i18n-aria="help"></button>
       <button id="btn-passport" class="hud-pill" data-icon="award" data-i18n-aria="passport"><span id="pp-count">0/6</span></button>
       <div class="lang-wrap">
         <button id="btn-lang" class="hud-btn lang-btn" aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu"></button>
@@ -48,6 +50,7 @@
   <aside id="mission" class="tour-ui" aria-labelledby="m-title">
     <div class="m-head"><span id="m-emoji" class="m-emoji" aria-hidden="true"></span><h2 id="m-title"></h2></div>
     <ol id="m-dots" class="dots" role="list"></ol>
+    <p id="m-find" class="m-find pilot-only" aria-live="polite"></p>
     <div class="m-target">
       <button id="btn-listen" class="guide-btn" data-i18n-aria="listen">
         <span class="avatar m-pic" id="m-pic"></span><span class="spk" data-icon="volume"></span>
@@ -56,8 +59,8 @@
     </div>
     <p id="m-hint" class="m-hint hidden" aria-live="polite"></p>
     <div class="m-actions">
-      <button id="btn-hint" class="hud-btn" data-icon="bulb" data-i18n-aria="hint"></button>
-      <button id="btn-other" class="hud-btn" data-icon="shuffle" data-i18n-aria="other"></button>
+      <button id="btn-hint" class="hud-btn" data-icon="bulb" data-i18n-aria="hint"><span class="hud-label pilot-only" data-i18n="hint"></span></button>
+      <button id="btn-other" class="hud-btn" data-icon="shuffle" data-i18n-aria="other"><span class="hud-label pilot-only" data-i18n="other"></span></button>
       <button id="btn-act" class="btn btn-go hidden" data-icon="play"><span data-i18n="play"></span></button>
     </div>
   </aside>
@@ -76,6 +79,9 @@
     </div>
   </div>
 
+  <!-- pilot: the hinted thing is off screen -> an arrow at that edge; pressing it turns the view there -->
+  <button id="edge-arrow" class="edge-arrow tour-ui hidden" data-icon="right" data-i18n-aria="turnThere"></button>
+
   <div id="status" class="status hidden" role="status"><span class="spinner" aria-hidden="true"></span><span class="sr-only" id="status-text"></span></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
@@ -85,10 +91,17 @@
       <div class="si-art"><span class="si-emoji" id="si-emoji" aria-hidden="true"></span></div>
       <h3 id="si-title" lang="ne"></h3>
       <p id="si-tr" class="tr-line"></p>
+      <button id="si-say" class="icon-btn go pilot-only" data-icon="volume" data-i18n-aria="listen"></button>
       <ul id="si-items" class="si-items" aria-hidden="true"></ul>
+      <ol id="si-how" class="si-how pilot-only">
+        <li><span class="si-pic" data-icon="move"></span><span data-i18n="howDrag"></span></li>
+        <li><span class="si-pic" data-icon="footprints"></span><span data-i18n="howWalk"></span></li>
+        <li><span class="si-pic si-glow" data-icon="pointer"></span><span data-i18n="howTap"></span></li>
+        <li class="si-why"><span class="si-pic" data-icon="award"></span><span data-i18n="howWhy"></span></li>
+      </ol>
       <div class="row">
         <button id="si-back" class="icon-btn" data-icon="left" data-i18n-aria="backToStages"></button>
-        <button id="si-start" class="btn btn-go btn-lg" data-icon="play"><span data-i18n="startStage"></span></button>
+        <button id="si-start" class="btn btn-go btn-lg" data-icon="play"><span data-i18n="startStage"></span><span class="si-finger pilot-only" data-icon="pointer" aria-hidden="true"></span></button>
       </div>
     </div>
   </div>
@@ -98,11 +111,14 @@
     <div class="modal-card word-card">
       <button id="wc-close" class="icon-btn" data-icon="x" data-i18n-aria="close"></button>
       <div id="wc-media" class="wc-media"></div>
+      <div id="wc-pane" class="wc-pane"></div>
       <div class="wc-text">
+        <div id="wc-story" class="wc-story"></div>
         <div id="wc-tri" class="tri"></div>
         <div id="wc-say" class="wc-say"></div>
         <ul id="wc-facts" class="facts"></ul>
-        <button id="wc-ok" class="btn btn-go btn-lg btn-block" data-icon="check" data-i18n-aria="ok"></button>
+        <div id="wc-extra" class="wc-extra"></div>
+        <button id="wc-ok" class="btn btn-go btn-lg btn-block" data-icon="check" data-i18n-aria="ok"><span class="pilot-only" data-i18n="next"></span></button>
       </div>
     </div>
   </div>
@@ -148,6 +164,6 @@
     </div>
   </div>
 
-  <script type="module" src="src/main.js?v=cd465fb1"></script>
+  <script type="module" src="src/main.js?v=pilot1a"></script>
 </body>
 </html>

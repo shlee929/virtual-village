@@ -86,6 +86,11 @@
     "ne": "म तिम्रो आमा हुँ। म घरमा खाना पकाउँछु।",
     "en": "I am your mother. I cook food at home.",
     "ko": "나는 엄마예요. 집에서 밥을 지어요."
+   },
+   "story": {
+    "ne": "भोजको खाना पकाउँदैछु। तिमी पनि सघाऊ है!",
+    "en": "I'm cooking for the feast. Will you help me?",
+    "ko": "잔치 음식을 만들고 있어. 같이 도와줄래?"
    }
   },
   "father": {
@@ -102,6 +107,46 @@
     "ne": "म तिम्रो बुबा हुँ। म खेतमा काम गर्छु।",
     "en": "I am your father. I work in the field.",
     "ko": "나는 아빠예요. 밭에서 일해요."
+   },
+   "story": {
+    "ne": "म भोजको लागि दाउरा र पानी ल्याउँदैछु।",
+    "en": "I'm bringing firewood and water for the feast.",
+    "ko": "잔치에 쓸 장작과 물을 나르고 있어."
+   },
+   "model": {
+    "glb": "assets/models/ghaito.glb",
+    "item": "pot",
+    "label": {
+     "ne": "बुबाले बोक्ने घैँटो",
+     "en": "Father's water pot",
+     "ko": "아빠가 나르는 물항아리"
+    },
+    "facts": [
+     {
+      "k": "water",
+      "v": {
+       "ne": "घैँटोमा पानी राख्छौँ।",
+       "en": "We keep water in the pot.",
+       "ko": "항아리에 물을 담아요."
+      }
+     },
+     {
+      "k": "clay",
+      "v": {
+       "ne": "घैँटो माटोबाट बनाइन्छ।",
+       "en": "The pot is made of clay.",
+       "ko": "항아리는 흙으로 빚어요."
+      }
+     },
+     {
+      "k": "carry",
+      "v": {
+       "ne": "घैँटोमा पानी बोकेर ल्याउँछौँ।",
+       "en": "We carry water home in the pot.",
+       "ko": "항아리에 물을 담아 날라요."
+      }
+     }
+    ]
    }
   },
   "grandmother": {
@@ -118,6 +163,22 @@
     "ne": "म हजुरआमा हुँ। मलाई कथा सुनाउन मन पर्छ।",
     "en": "I am your grandmother. I love telling stories.",
     "ko": "나는 할머니예요. 이야기 들려주는 걸 좋아해요."
+   },
+   "story": {
+    "ne": "आज मेरो जन्मदिन! साँझ म तिमीहरूलाई कथा सुनाउँछु।",
+    "en": "It's my birthday! This evening I'll tell you a story.",
+    "ko": "오늘 내 생일이란다! 저녁에 이야기를 들려줄게."
+   },
+   "culture": {
+    "yt": "",
+    "start": 0,
+    "end": 30,
+    "photo": "assets/people/grandmother.svg",
+    "caption": {
+     "ne": "थारु गाउँमा हजुरआमाले साँझ बालबालिकालाई पुराना कथा सुनाउनुहुन्छ।",
+     "en": "In a Tharu village, grandmothers tell old stories to the children in the evening.",
+     "ko": "타루 마을에서는 할머니가 저녁에 아이들에게 옛이야기를 들려줘요."
+    }
    }
   },
   "grandfather": {
@@ -134,6 +195,11 @@
     "ne": "म हजुरबुबा हुँ। म बिहान गाईलाई घाँस दिन्छु।",
     "en": "I am your grandfather. I give grass to the cow in the morning.",
     "ko": "나는 할아버지예요. 아침에 소에게 풀을 줘요."
+   },
+   "story": {
+    "ne": "म हजुरआमाको लागि उपहार बनाउँदैछु।",
+    "en": "I'm making a present for Grandma.",
+    "ko": "할머니께 드릴 선물을 만들고 있단다."
    }
   },
   "farmer": {
@@ -150,6 +216,11 @@
     "ne": "म किसान हुँ। म खेतमा धान फलाउँछु।",
     "en": "I am a farmer. I grow rice in the field.",
     "ko": "나는 농부예요. 논에서 벼를 길러요."
+   },
+   "story": {
+    "ne": "भोजको लागि यी तरकारी लैजाऊ।",
+    "en": "Take these vegetables for the feast.",
+    "ko": "잔치에 쓸 채소를 가져가렴."
    }
   },
   "teacher": {
@@ -166,6 +237,11 @@
     "ne": "म शिक्षक हुँ। म विद्यालयमा पढाउँछु।",
     "en": "I am a teacher. I teach at school.",
     "ko": "나는 선생님이에요. 학교에서 가르쳐요."
+   },
+   "story": {
+    "ne": "मलाई पनि भोजमा बोलायौ? धन्यवाद!",
+    "en": "You're inviting me to the feast too? Thank you!",
+    "ko": "나도 잔치에 초대해 줬구나. 고마워!"
    }
   },
   "health": {
@@ -182,6 +258,11 @@
     "ne": "म स्वास्थ्यकर्मी हुँ। म बिरामीलाई औषधि दिन्छु।",
     "en": "I am a health worker. I give medicine to sick people.",
     "ko": "나는 보건 요원이에요. 아픈 사람에게 약을 줘요."
+   },
+   "story": {
+    "ne": "आउँछु! खानुअघि साबुनले हात धोऔँ।",
+    "en": "I'll come! Let's wash our hands with soap before eating.",
+    "ko": "갈게! 먹기 전에 비누로 손을 씻자."
    }
   },
   "pump": {
@@ -1166,7 +1247,30 @@
      }
     ]
    },
-   "start": "ou_154836"
+   "start": "ou_154836",
+   "pilot": true,
+   "story": {
+    "draft": "Story and culture texts are a draft (thr not written yet); check with Tharu teachers (doc section 13).",
+    "ask": {
+     "ne": "आज हजुरआमाको जन्मदिन! सबैलाई भेटेर भोजको तयारी गरौँ।",
+     "en": "It's Grandma's birthday! Let's meet everyone and get the feast ready.",
+     "ko": "오늘은 할머니 생신이야! 모두를 만나서 잔치를 준비하자."
+    },
+    "thanks": {
+     "ne": "सबैलाई भेटेकोमा धन्यवाद! यो छाप तिम्रो हो।",
+     "en": "Thank you for meeting everyone! This stamp is yours.",
+     "ko": "모두를 만나 줘서 고마워! 이 도장은 네 거란다."
+    },
+    "dishes": [
+     "🍛",
+     "🍲",
+     "🥗",
+     "🍌",
+     "🥭",
+     "🥛",
+     "🫘"
+    ]
+   }
   },
   {
    "id": "hygiene",

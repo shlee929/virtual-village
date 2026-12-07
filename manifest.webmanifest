@@ -1,0 +1,14 @@
+{
+  "name": "नेपाल भर्चुअल गाउँ · Nepal Virtual Village",
+  "short_name": "भर्चुअल गाउँ",
+  "lang": "ne",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1b2535",
+  "theme_color": "#1b2535",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
