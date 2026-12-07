@@ -402,6 +402,17 @@ function buildHotspots() {
       hotspots.push({ el, world: new pc.Vec3(...at), item: sp.item, hint: hinted === sp.item });
     }
   }
+  // scanned objects standing in the photo (stages[].props): a 3D pin just above the real thing opens it turnable
+  for (const p of (state.stage?.props || []).filter((x) => x.node === n.id)) {
+    const el = document.createElement('button');
+    el.className = 'hs hs-obj hs-3d';
+    el.setAttribute('aria-label', L(state.tour.words[p.item].model.label));
+    el.innerHTML = `<span class="pin">${icon('cube')}</span>`;
+    el.addEventListener('click', (e) => { e.stopPropagation(); learning.openObject(p.item); });
+    const { at } = spotWorld(n, p);
+    hsLayer.appendChild(el);
+    hotspots.push({ el, world: new pc.Vec3(at[0], at[1] + (p.h || 1), at[2]), item: p.item });
+  }
 }
 const _scr = new pc.Vec3();
 const _scrTop = new pc.Vec3();

@@ -1,4 +1,4 @@
-// A 3D object inside the word card (pilot stage: the father's water pot).
+// A 3D object inside the word card (pilot stage: the no-parking sign, opened from its pin in the scene).
 // Drawn by the main PlayCanvas app, not a second one: phones allow few WebGL contexts, and a second app would
 // replace PlayCanvas's "current app" that new entities attach to. The model has its own layer, light and camera;
 // every frame the camera's viewport is set to the card's window (a transparent box in the card).
@@ -7,6 +7,8 @@ import * as pc from 'playcanvas';
 
 const IDLE_S = 2.5;          // after this long without a touch the model turns by itself again
 const SPIN = 24;             // deg per second
+const TAN = Math.tan(15 * Math.PI / 180);   // half the camera's 30 deg vertical fov
+const ZOOM = [0.55, 1.8];    // pinch / wheel range around the fitted distance
 
 export function createModelView(app) {
   const layer = new pc.Layer({ name: 'CardModel' });
@@ -37,13 +39,13 @@ export function createModelView(app) {
     cam.enabled = !!cur.holder;
     r.set(b.left / W, 1 - b.bottom / H, b.width / W, b.height / H);
     cam.camera.rect = r; cam.camera.scissorRect = r;
-    const tall = b.width < b.height;
-    cam.camera.horizontalFov = tall;   // a tall window (phone held upright) must not cut the sides off
     if (!cur.holder) return;
     cur.idle += dt;
     if (cur.idle > IDLE_S && !cur.ptr.size) cur.yaw += SPIN * dt;
     cur.holder.setLocalEulerAngles(cur.pitch, cur.yaw, 0);
-    cam.setPosition(BASE.x, BASE.y + 0.1, BASE.z + cur.dist * (tall ? 0.75 : 1));
+    // fit: far enough that the model's height and the width it can turn to both fill ~80% of the window
+    const fit = Math.max(cur.half[1] / TAN, cur.half[0] / (TAN * b.width / b.height)) / 0.8 + cur.half[0];
+    cam.setPosition(BASE.x, BASE.y + 0.1, BASE.z + fit * cur.zoom);
     cam.lookAt(BASE);
   });
 
@@ -59,7 +61,7 @@ export function createModelView(app) {
   /** @returns {Promise<boolean>} true once the model is on screen, false if it could not be loaded */
   function open(el, url) {
     close();
-    const me = cur = { el, yaw: -25, pitch: 12, dist: 3.2, idle: IDLE_S, ptr: new Map(), pinch: 0, holder: null, asset: null, off: new AbortController() };
+    const me = cur = { el, half: [0.5, 0.5], yaw: -25, pitch: 12, zoom: 1, idle: IDLE_S, ptr: new Map(), pinch: 0, holder: null, asset: null, off: new AbortController() };
     const opt = { signal: me.off.signal };
     el.addEventListener('pointerdown', (e) => { el.setPointerCapture(e.pointerId); me.ptr.set(e.pointerId, [e.clientX, e.clientY]); me.idle = 0; me.pinch = 0; }, opt);
     el.addEventListener('pointermove', (e) => {
@@ -69,7 +71,7 @@ export function createModelView(app) {
       if (me.ptr.size === 2) {
         p[0] = e.clientX; p[1] = e.clientY;
         const [a, b] = [...me.ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-        if (me.pinch) me.dist = pc.math.clamp(me.dist * me.pinch / d, 1.8, 6);
+        if (me.pinch) me.zoom = pc.math.clamp(me.zoom * me.pinch / d, ZOOM[0], ZOOM[1]);
         me.pinch = d;
         return;
       }
@@ -80,7 +82,7 @@ export function createModelView(app) {
     const up = (e) => { me.ptr.delete(e.pointerId); me.pinch = 0; };
     el.addEventListener('pointerup', up, opt);
     el.addEventListener('pointercancel', up, opt);
-    el.addEventListener('wheel', (e) => { e.preventDefault(); me.idle = 0; me.dist = pc.math.clamp(me.dist * Math.exp(e.deltaY * 0.001), 1.8, 6); }, { ...opt, passive: false });
+    el.addEventListener('wheel', (e) => { e.preventDefault(); me.idle = 0; me.zoom = pc.math.clamp(me.zoom * Math.exp(e.deltaY * 0.001), ZOOM[0], ZOOM[1]); }, { ...opt, passive: false });
 
     return new Promise((resolve) => {
       app.assets.loadFromUrl(url, 'container', (err, asset) => {
@@ -93,7 +95,8 @@ export function createModelView(app) {
         // fit: centre it and scale it to about 1 m
         const box = new pc.BoundingBox();
         renders.flatMap((rc) => rc.meshInstances).forEach((mi, i) => (i ? box.add(mi.aabb) : box.copy(mi.aabb)));
-        const s = 0.5 / Math.max(box.halfExtents.x, box.halfExtents.y, box.halfExtents.z, 1e-6);
+        const h = box.halfExtents, s = 0.5 / Math.max(h.x, h.y, h.z, 1e-6);
+        me.half = [Math.hypot(h.x, h.z) * s, h.y * s];   // half the width it can turn to, half its height
         model.setLocalScale(s, s, s);
         model.setLocalPosition(-box.center.x * s, -box.center.y * s, -box.center.z * s);
         me.holder = new pc.Entity('card-model');

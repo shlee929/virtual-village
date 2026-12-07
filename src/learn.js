@@ -31,7 +31,7 @@ function loadProgress() {
 }
 const CONTENT_LANGS = ['thr', 'ne', 'en'];
 // word-card facts get a picture instead of a text label (the label stays as a tooltip)
-const FACT_ICON = { baby: '🍼', food: '🍽️', home: '🏠', sound: '🔊', move: '🐾', group: '🥗', unit: '⚖️', days: '📅', posture: '🧍', water: '💧', clay: '🏺', carry: '🤲🏽' };
+const FACT_ICON = { baby: '🍼', food: '🍽️', home: '🏠', sound: '🔊', move: '🐾', group: '🥗', unit: '⚖️', days: '📅', posture: '🧍', water: '💧', clay: '🏺', carry: '🤲🏽', car: '🚗', read: '📖', school: '🎒' };
 const PILOT_INTRO_LOCK_MS = 1000;   // the pilot intro ignores taps this long, so its voice is not cut off at once
 
 /**
@@ -173,14 +173,6 @@ export function createLearning({ tour, refresh, toast, onPickStage, onLeaveStage
         <button class="icon-btn" data-say="sentence" aria-label="${esc(t('listen'))}">${icon('volume')}</button>${trLine(w.say)}`;
     $('#wc-facts').innerHTML = (w.facts || []).map((f) => `<li title="${esc(t('fact')[f.k] || f.k)}">
         <span class="emo" aria-hidden="true">${FACT_ICON[f.k] ? emojiImg(FACT_ICON[f.k]) : '•'}</span><span lang="ne">${esc(f.v.ne)}</span>${tr(f.v) ? `<small>${esc(tr(f.v))}</small>` : ''}</li>`).join('');
-    // 3D object and culture window: only on the main hotspots that carry them (tour.json words[*].model / .culture)
-    $('#wc-extra').innerHTML = !pl ? '' : [
-      w.model && `<button class="pill-btn" data-x="model">${icon('cube')}<span>${esc(L(w.model.label))}</span></button>`,
-    ].filter(Boolean).join('');
-    $('#wc-extra').onclick = (e) => {
-      const x = e.target.closest('[data-x]')?.dataset.x;
-      if (x === 'model') openModel(w.model);
-    };
     openModal(card, isFound(item) ? '#wc-ok' : '.need');
     if (pl) { onWordOpen(item); refresh(); }
     wireListening(item, w);              // after openModal: its autoplay must not be cut by anything opening later
@@ -229,11 +221,18 @@ export function createLearning({ tour, refresh, toast, onPickStage, onLeaveStage
     card.dataset.mode = mode;
     if (!mode) $('#wc-pane').innerHTML = '';
   }
+  // A scanned object in the scene (tour.json stages[].props, its own 3D pin in main.js): the card opens straight
+  // into the turnable model; the card's X closes it (no "back": the object has no word card to go back to).
+  function openObject(item) {
+    const m = W(item)?.model;
+    if (!m) return;
+    showWord(item);
+    openModel(m);
+  }
   function openModel(m) {
     setMode('model');
     const thing = W(m.item);
-    $('#wc-pane').innerHTML = `<button class="icon-btn wc-back" data-back aria-label="${esc(t('back'))}">${icon('left')}</button>
-      <div class="wc-model" aria-label="${esc(L(m.label))}"><span class="wc-model-wait" aria-hidden="true">${pic(m.item)}</span></div>
+    $('#wc-pane').innerHTML = `<div class="wc-model" aria-label="${esc(L(m.label))}"><span class="wc-model-wait" aria-hidden="true">${pic(m.item)}</span></div>
       <div class="model-side">
         <p class="model-name"><b lang="ne">${esc(thing.ne)}</b><span lang="thr">${esc(thing.thr)}</span></p>
         <button class="icon-btn go" data-say-thing aria-label="${esc(t('listen'))}">${icon('volume')}</button>
@@ -242,7 +241,6 @@ export function createLearning({ tour, refresh, toast, onPickStage, onLeaveStage
       </div>`;
     const pane = $('#wc-pane');
     pane.onclick = (e) => {
-      if (e.target.closest('[data-back]')) return setMode('');
       if (e.target.closest('[data-say-thing]')) return sayList([{ text: thing.thr, lang: 'thr', key: m.item }, { text: thing.ne, lang: 'ne', key: m.item }]);
       const b = e.target.closest('[data-fact]');
       if (!b) return;
@@ -403,7 +401,7 @@ export function createLearning({ tour, refresh, toast, onPickStage, onLeaveStage
 
   return {
     render, renderLanding, itemState, tapItem, hintItem, pendingNodeIds, openPassport, closeWord, viewingItem,
-    openCulture: openCultureOf, cultureSeen: (item) => cultureSeen.has(item),
+    openCulture: openCultureOf, cultureSeen: (item) => cultureSeen.has(item), openObject,
     showIntro, setStage, reset, stage: () => S,
   };
 }

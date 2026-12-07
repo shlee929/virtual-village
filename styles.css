@@ -822,11 +822,6 @@ body.pilot:has(#word-card:not(.hidden)) :is(#mission, #topbar, #minimap, #walk-p
 #word-card.pilot .wc-say p[lang="ne"] { font-size: 15px; color: var(--ink-2); }
 #word-card.pilot .wc-say-text { min-width: 0; }
 #word-card.pilot .wc-say-text .tr-line { display: block; font-size: 14px; }
-.wc-extra { display: flex; flex-wrap: wrap; gap: 8px; }
-.wc-extra:empty { display: none; }
-.wc-extra .pill-btn { background: color-mix(in srgb, var(--stage) 14%, #fff); }
-/* 3D / culture buttons first: lower down they end up under the sticky "next" button on phones */
-#word-card.pilot .wc-extra { order: -1; margin-right: 52px; }
 #word-card.pilot #wc-ok { position: sticky; bottom: 0; gap: 8px; }
 
 /* 3D object / culture window inside the card */
@@ -843,7 +838,6 @@ body:has(#word-card[data-mode="model"]) :is(#hotspots, .tour-ui) { visibility: h
 .wc-model-wait { font-size: 90px; line-height: 1; opacity: .5; }
 .wc-model-wait img { width: 1em; height: 1em; }
 .wc-model.ready .wc-model-wait { display: none; }
-.wc-back { position: absolute; z-index: 3; top: 10px; left: 10px; }
 #word-card[data-mode] #wc-close { z-index: 3; }
 .model-side { position: relative; z-index: 1; display: grid; align-content: start; justify-items: center; gap: 8px; padding-top: 46px; text-align: center; }
 .model-name { display: grid; line-height: 1.2; }
@@ -858,7 +852,7 @@ body:has(#word-card[data-mode="model"]) :is(#hotspots, .tour-ui) { visibility: h
 .wc-culture { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; gap: 4px; text-align: center; }
 .wc-culture:has(> img) { grid-template-rows: minmax(0, 1fr) auto auto; }
 .wc-culture video { width: 100%; height: 100%; min-height: 0; border-radius: 14px; background: #000; object-fit: contain; }
-.hs-video .pin { background: #fff; color: var(--stage, var(--ink)); }
+:is(.hs-video, .hs-3d) .pin { background: #fff; color: var(--stage, var(--ink)); }
 .wc-culture img { height: 100%; max-width: 100%; min-height: 0; object-fit: contain; }
 .wc-culture p[lang="ne"] { font-size: 18px; font-weight: 600; }
 .wc-culture p .icon-btn { display: inline-grid; width: 36px; height: 36px; margin-left: 6px; vertical-align: middle; }
