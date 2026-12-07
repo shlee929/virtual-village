@@ -60,7 +60,14 @@ async function saveCore(tour, onStep) {
 
 export function setupOffline({ tour, toast }) {
   const btn = document.querySelector('#btn-offline');
-  if (!('serviceWorker' in navigator) || !window.caches) { btn.remove(); return { render() {} }; }   // http:// or an old browser
+  // no offline support: in-app browsers (KakaoTalk on iPhone), private windows, http://, old browsers.
+  // The button stays, greyed out, and says why, so a teacher knows to open the page in Chrome or Safari.
+  if (!('serviceWorker' in navigator) || !window.caches) {
+    const show = () => { btn.innerHTML = icon('download'); btn.classList.add('off'); btn.setAttribute('aria-label', t('offlineNoSupport')); btn.title = t('offlineNoSupport'); };
+    btn.addEventListener('click', () => toast(t('offlineNoSupport')));
+    show();
+    return { render: show };
+  }
 
   // the app files first (automatic); the button shows their progress, then offers the 3D save
   let core = 'saving';          // saving | ok | failed

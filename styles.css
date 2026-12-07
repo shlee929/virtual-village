@@ -162,6 +162,7 @@ body:not(.in-tour) .tour-ui { display: none !important; }
   transition: transform var(--t-fast) var(--ease); }
 .hud-pill .ic { color: var(--coral); }
 #btn-offline.ready .ic { color: var(--leaf); }
+#btn-offline.off { opacity: .55; }
 #btn-offline.busy { background: conic-gradient(color-mix(in srgb, var(--leaf) 45%, #fff) calc(var(--p, 0) * 1%), var(--glass) 0); }
 .hud-pill:active { transform: translateY(2px); }
 .lang-btn { font-family: var(--f-display); font-weight: 700; font-size: 19px; }
