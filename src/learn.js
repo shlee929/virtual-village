@@ -269,7 +269,9 @@ export function createLearning({ tour, refresh, toast, onPickStage, onLeaveStage
     const pane = $('#wc-pane');
     const fallback = () => {
       if ($('#word-card').dataset.mode !== 'culture') return;
-      $('.wc-culture', pane).innerHTML = `<img src="${esc(c.photo)}" alt=""><p lang="ne">${esc(c.caption.ne)} <button class="icon-btn" data-say-cap aria-label="${esc(t('listen'))}">${icon('volume')}</button></p>${trLine(c.caption)}`;
+      // no clip yet: a still that reads as a video (play mark + "coming soon"), so the slot is visible in the prototype
+      $('.wc-culture', pane).innerHTML = `<div class="wc-poster" aria-hidden="true"><img src="${esc(c.photo)}" alt="">
+        <span class="wc-play">${icon('play')}</span><span class="wc-soon">${icon('video')}${esc(t('videoSoon'))}</span></div><p lang="ne">${esc(c.caption.ne)} <button class="icon-btn" data-say-cap aria-label="${esc(t('listen'))}">${icon('volume')}</button></p>${trLine(c.caption)}`;
     };
     pane.innerHTML = '<div class="wc-culture"></div>';   // closed with the card's own X, which ends the clip (wc-close below)
     pane.onclick = (e) => { if (e.target.closest('[data-say-cap]')) speak({ text: c.caption.ne, lang: 'ne', key: `${item}.culture` }, { quiet: false }); };
