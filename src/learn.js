@@ -11,8 +11,8 @@ import { t, L, getLang, toDeva } from './i18n.js';
 import { icon } from './icons.js';
 import { $, $$, esc, openModal, closeModal } from './ui.js';
 import { say, sayList, stopVoice } from './audio.js';
-const YT_TEST = new URLSearchParams(location.search).get('yt');   // ?yt=<id> tries a video; read now, main.js rewrites the URL
-import { emojiImg } from './emoji.js';
+const MP4_TEST = new URLSearchParams(location.search).get('mp4');   // ?mp4=<path> tries a clip; read now, main.js rewrites the URL
+import { emojiImg, figHead } from './emoji.js';
 import { createActivities } from './activities.js';
 
 const KEY = 'vv.progress';
@@ -50,7 +50,7 @@ export function createLearning({ tour, refresh, toast, onPickStage, onLeaveStage
   let viewing = null;           // pilot: the word whose card is open ("now viewing" hotspot)
   let quest = null;             // pilot: after the culture window, the one thing to find again in the scene
   let introAt = 0;
-  let ytPlayer = null;
+  const cultureSeen = new Set();   // pilot: clips watched this visit (their scene pin stops glowing)
   const pilot = () => !!S?.pilot;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch { /* ignore */ } };
   const W = (id) => tour.words[id];
@@ -61,7 +61,7 @@ export function createLearning({ tour, refresh, toast, onPickStage, onLeaveStage
   // the picture of a word: its 2D sticker, or the photo cut-out for real objects in the 360 photo
   const pic = (id) => {
     const w = W(id);
-    return w.pic ? `<img src="${esc(w.pic)}" alt="">` : w.emoji ? emojiImg(w.emoji) : `<img src="assets/cards/${esc(id)}.jpg" alt="">`;
+    return w.pic ? `<img src="${esc(w.pic)}" alt="">` : w.figure ? figHead(w.figure) : w.emoji ? emojiImg(w.emoji) : `<img src="assets/cards/${esc(id)}.jpg" alt="">`;
   };
 
   const items = (s = S) => s.spots.map((sp) => sp.item);
@@ -130,8 +130,8 @@ export function createLearning({ tour, refresh, toast, onPickStage, onLeaveStage
   function tapItem(item) {
     if (itemState(item) === 'hidden') return;
     if (quest) {                       // the one question after the culture window
-      if (item === quest) { quest = null; toast(t('actRight'), 'ok'); render(); refresh(); sayTarget(); }
-      else { toast(t('actWrong'), 'warn'); speak({ text: W(item).ne, lang: 'ne', key: item }); }
+      if (item === quest) { quest = null; toast(t('actRight'), 'ok'); render(); refresh(); }
+      else toast(t('actWrong'), 'warn');
       return;
     }
     showWord(item);
@@ -148,7 +148,7 @@ export function createLearning({ tour, refresh, toast, onPickStage, onLeaveStage
 
   // ---------------------------------------------------------------- word card: picture | Tharu -> Nepali -> English
   // Pilot: the card opens beside the person (the view turns to them, main.js), without the picture (the person is
-  // in view), Tharu big -> Nepali, English small, Korean folded; Tharu then Nepali play by themselves.
+  // in view), Tharu big -> Nepali, English small, Korean folded; every voice waits for its listen button.
   function showWord(item) {
     const w = W(item), pl = pilot();
     viewing = item;
@@ -168,7 +168,7 @@ export function createLearning({ tour, refresh, toast, onPickStage, onLeaveStage
           : `<span class="tri-word" lang="${lg}">${esc(w[lg])}${lg === 'en' ? gloss : ''}</span>`}
         <button class="icon-btn" data-say="${lg}" aria-label="${esc(`${t('listen')}: ${L(tour.langs[lg])}`)}">${icon('volume')}</button></div>`).join('');
     $('#wc-say').innerHTML = !w.say ? '' : pl
-      ? `<button class="pill-btn" data-say="sentence">${icon('volume')}<span>${esc(t('saySentence'))}</span></button><p lang="ne">${esc(w.say.ne)}</p>`
+      ? `<button class="pill-btn" data-say="sentence">${icon('volume')}<span>${esc(t('saySentence'))}</span></button><div class="wc-say-text"><p lang="ne">${esc(w.say.ne)}</p>${trLine(w.say)}</div>`
       : `<p lang="ne">${esc(w.say.ne)}</p>
         <button class="icon-btn" data-say="sentence" aria-label="${esc(t('listen'))}">${icon('volume')}</button>${trLine(w.say)}`;
     $('#wc-facts').innerHTML = (w.facts || []).map((f) => `<li title="${esc(t('fact')[f.k] || f.k)}">
@@ -176,18 +176,17 @@ export function createLearning({ tour, refresh, toast, onPickStage, onLeaveStage
     // 3D object and culture window: only on the main hotspots that carry them (tour.json words[*].model / .culture)
     $('#wc-extra').innerHTML = !pl ? '' : [
       w.model && `<button class="pill-btn" data-x="model">${icon('cube')}<span>${esc(L(w.model.label))}</span></button>`,
-      w.culture && `<button class="pill-btn" data-x="culture">${icon('video')}<span>${esc(t('culture'))}</span></button>`,
     ].filter(Boolean).join('');
     $('#wc-extra').onclick = (e) => {
       const x = e.target.closest('[data-x]')?.dataset.x;
-      if (x === 'model') openModel(w.model); else if (x === 'culture') openCulture(item, w.culture);
+      if (x === 'model') openModel(w.model);
     };
     openModal(card, isFound(item) ? '#wc-ok' : '.need');
     if (pl) { onWordOpen(item); refresh(); }
     wireListening(item, w);              // after openModal: its autoplay must not be cut by anything opening later
   }
   // The check mark ("next") appears once the needed voices have been heard: the Nepali word and its sentence, or in
-  // the pilot Tharu and Nepali (played by themselves when the card opens). A press counts even when the device has
+  // the pilot Tharu and Nepali (each pressed once). A press counts even when the device has
   // no voice for it, so a child is never stuck.
   function wireListening(item, w) {
     const toHear = new Set(isFound(item) ? [] : pilot() ? ['thr', 'ne'] : ['ne', ...(w.say ? ['sentence'] : [])]);
@@ -211,7 +210,6 @@ export function createLearning({ tour, refresh, toast, onPickStage, onLeaveStage
     $('#wc-tri').onclick = onSay;
     $('#wc-say').onclick = onSay;
     $('#wc-story').onclick = () => w.story && speak({ text: w.story.ne, lang: 'ne', key: `${item}.story` }, { quiet: false });
-    if (pilot()) sayList([{ text: w.thr, lang: 'thr', key: item }, { text: w.ne, lang: 'ne', key: item }], (i) => heard(['thr', 'ne'][i]));
   }
   function closeWord() {
     stopVoice();
@@ -222,14 +220,12 @@ export function createLearning({ tour, refresh, toast, onPickStage, onLeaveStage
     if (!was || !pilot()) return;
     onWordClose();
     refresh();
-    if (!quest) sayTarget();             // the next person to find is said straight away (doc 4)
   }
 
   // ---------------------------------------------------------------- pilot: 3D object and culture window inside the card
   function setMode(mode) {
     const card = $('#word-card');
     if (card.dataset.mode === 'model') models.close();
-    if (card.dataset.mode === 'culture') { try { ytPlayer?.destroy(); } catch { /* ignore */ } ytPlayer = null; }
     card.dataset.mode = mode;
     if (!mode) $('#wc-pane').innerHTML = '';
   }
@@ -258,47 +254,43 @@ export function createLearning({ tour, refresh, toast, onPickStage, onLeaveStage
     const view = $('.wc-model', pane);
     models.open(view, m.glb).then((ok) => { if (ok && view.isConnected) view.classList.add('ready'); });
   }
-  // Culture window (doc 12.2): a short clip (YouTube start..end, closed as soon as it ends so no suggestions show),
-  // or a photo and one sentence when there is no clip yet / no internet. Then one question: find it in the scene.
-  // ?yt=<video id> tries a clip before the research team has picked one.
-  let ytApi = null;
-  const loadYT = () => (ytApi ||= new Promise((res, rej) => {
-    if (window.YT?.Player) return res(window.YT);
-    const prev = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => { prev?.(); res(window.YT); };
-    const sc = document.createElement('script');
-    sc.src = 'https://www.youtube.com/iframe_api';
-    sc.onerror = () => { ytApi = null; rej(new Error('offline')); };
-    document.head.appendChild(sc);
-    setTimeout(() => { if (!window.YT?.Player) { ytApi = null; rej(new Error('timeout')); } }, 8000);
-  }));
+  // Culture window (doc 12.2), opened from its own pin beside the person once they are met (main.js): a local MP4
+  // (works offline: the offline save stores it, sw.js answers its range requests), optionally start..end, or a photo
+  // and one sentence when there is no clip yet. When it ends: one question, find it in the scene.
+  function openCultureOf(item) {
+    const c = W(item).culture;
+    if (!c) return;
+    cultureSeen.add(item);
+    showWord(item);
+    openCulture(item, c);           // still inside the tap, so the clip may start with sound
+  }
   function openCulture(item, c) {
     setMode('culture');
     stopVoice();
-    const yt = YT_TEST || c.yt;
+    const src = MP4_TEST || c.mp4;
     const pane = $('#wc-pane');
     const fallback = () => {
       if ($('#word-card').dataset.mode !== 'culture') return;
-      $('.wc-culture', pane).innerHTML = `<img src="${esc(c.photo)}" alt=""><p lang="ne">${esc(c.caption.ne)}</p>${trLine(c.caption)}`;
-      speak({ text: c.caption.ne, lang: 'ne', key: `${item}.culture` });
+      $('.wc-culture', pane).innerHTML = `<img src="${esc(c.photo)}" alt=""><p lang="ne">${esc(c.caption.ne)} <button class="icon-btn" data-say-cap aria-label="${esc(t('listen'))}">${icon('volume')}</button></p>${trLine(c.caption)}`;
     };
-    pane.innerHTML = `<button class="btn btn-go wc-back" data-back>${icon('x')}<span>${esc(t('close'))}</span></button><div class="wc-culture"><div id="yt-slot"></div></div>`;
-    pane.onclick = (e) => { if (e.target.closest('[data-back]')) endCulture(item); };
-    if (!yt || !navigator.onLine) return fallback();
-    loadYT().then((YT) => {
-      if ($('#word-card').dataset.mode !== 'culture') return;
-      ytPlayer = new YT.Player('yt-slot', {
-        videoId: yt, width: '100%', height: '100%',
-        playerVars: { start: c.start || 0, end: c.end || undefined, autoplay: 1, rel: 0, playsinline: 1, modestbranding: 1 },
-        events: { onStateChange: (e) => { if (e.data === YT.PlayerState.ENDED) endCulture(item); }, onError: fallback },
-      });
-    }).catch(fallback);
+    pane.innerHTML = '<div class="wc-culture"></div>';   // closed with the card's own X, which ends the clip (wc-close below)
+    pane.onclick = (e) => { if (e.target.closest('[data-say-cap]')) speak({ text: c.caption.ne, lang: 'ne', key: `${item}.culture` }, { quiet: false }); };
+    if (!src) return fallback();
+    const v = document.createElement('video');
+    Object.assign(v, { src: c.start ? `${src}#t=${c.start}` : src, controls: true, playsInline: true, disablePictureInPicture: true });
+    v.setAttribute('controlslist', 'nodownload nofullscreen noplaybackrate');
+    let done = false;
+    const end = () => { if (!done && v.isConnected) { done = true; endCulture(item); } };
+    v.addEventListener('ended', end);
+    v.addEventListener('timeupdate', () => { if (c.end && v.currentTime >= c.end) end(); });
+    v.addEventListener('error', fallback);
+    $('.wc-culture', pane).appendChild(v);
+    v.play().catch(() => {});        // blocked autoplay: the play button is there
   }
   function endCulture(item) {
     quest = item;
     closeWord();
     render(); refresh();
-    speak({ text: askLine(W(item)), lang: 'ne', key: `${item}.ask` });
   }
 
   // ---------------------------------------------------------------- stage game -> stamp
@@ -367,12 +359,10 @@ export function createLearning({ tour, refresh, toast, onPickStage, onLeaveStage
     $('#si-items').innerHTML = items().map((id) => `<li>${pic(id)}</li>`).join('');
     openModal($('#stage-intro'), '#si-start');
     introAt = performance.now();
-    if (ask) speak({ text: ask.ne, lang: 'ne', key: `${S.id}.ask` });     // may stay silent outside a tap (iOS): the play button says it again
   }
   function startFromIntro() {
     closeModal($('#stage-intro'));
     if (!pilot()) return;
-    sayTarget();
     onIntroDone();
   }
   $('#si-start').addEventListener('click', startFromIntro);
@@ -402,17 +392,18 @@ export function createLearning({ tour, refresh, toast, onPickStage, onLeaveStage
     const tg = target();
     if (!tg) return;
     hint = true; render(); refresh();
-    speak({ text: W(tg).thr, lang: 'thr', key: tg }, { quiet: false });
+    if (!pilot()) speak({ text: W(tg).thr, lang: 'thr', key: tg }, { quiet: false });   // pilot: voices only from listen buttons
   });
   $('#btn-other').addEventListener('click', () => { P.skip++; hint = false; save(); render(); refresh(); });
   $('#btn-act').addEventListener('click', openActivity);
   $('#wc-ok').addEventListener('click', closeWord);
-  $('#wc-close').addEventListener('click', closeWord);
+  $('#wc-close').addEventListener('click', () => ($('#word-card').dataset.mode === 'culture' ? endCulture(viewing) : closeWord()));
   $('#pp-close').addEventListener('click', () => closeModal($('#passport')));
   $('#pp-stages').addEventListener('click', () => { closeModal($('#passport')); onLeaveStage(); });
 
   return {
     render, renderLanding, itemState, tapItem, hintItem, pendingNodeIds, openPassport, closeWord, viewingItem,
+    openCulture: openCultureOf, cultureSeen: (item) => cultureSeen.has(item),
     showIntro, setStage, reset, stage: () => S,
   };
 }

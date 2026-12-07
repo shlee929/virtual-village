@@ -18,6 +18,8 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(caches.match(req, { cacheName: SPLATS }).then((hit) => hit || fetch(req)));
   } else if (req.mode === 'navigate') {
     e.respondWith(networkFirst(req, url.origin + url.pathname, { ignoreSearch: true }));
+  } else if (req.headers.has('range')) {
+    e.respondWith(rangeFromCache(req));      // video: Safari plays only 206 answers
   } else if (url.pathname.endsWith('/tour.json')) {
     e.respondWith(networkFirst(req, req));
   } else {
@@ -36,6 +38,19 @@ async function networkFirst(req, key, opts) {
     if (hit) return hit;
     throw err;
   }
+}
+
+// The offline save stores a video whole; a player asks for parts of it (Range), so cut the asked part out.
+async function rangeFromCache(req) {
+  const hit = await caches.match(req.url, { cacheName: CORE });
+  if (!hit) return fetch(req);
+  const buf = await hit.arrayBuffer(), size = buf.byteLength;
+  const [, a = '', b = ''] = /bytes=(\d*)-(\d*)/.exec(req.headers.get('range')) || [];
+  const start = a ? +a : Math.max(0, size - +b), end = a && b ? Math.min(+b, size - 1) : size - 1;
+  if (start >= size) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+  return new Response(buf.slice(start, end + 1), { status: 206, headers: {
+    'Content-Type': hit.headers.get('Content-Type') || 'video/mp4', 'Content-Range': `bytes ${start}-${end}/${size}`,
+    'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' } });
 }
 
 async function cacheFirst(e, req) {

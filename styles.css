@@ -175,6 +175,9 @@ body:not(.in-tour) .tour-ui { display: none !important; }
 .m-pic { display: grid; place-items: center; font-size: 42px; background: color-mix(in srgb, var(--stage) 16%, #fff); }
 .m-pic img:not(.emo-img) { width: 100%; height: 100%; object-fit: cover; }
 .m-pic .emo-img { display: block; }
+/* a person's head cut from their 120x260 figure (head square: x 16-104, y 2-90), sized like an emoji picture */
+.fig-head { display: inline-block; position: relative; width: 1em; height: 1em; overflow: hidden; vertical-align: -.1em; }
+.fig-head .fig { position: absolute; left: -18.2%; top: -2.3%; width: 136.4%; height: auto; max-width: none; }
 .guide-btn .spk { position: absolute; right: -4px; bottom: -4px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
   background: var(--stage); color: #fff; box-shadow: 0 0 0 3px #fff; }
 .guide-btn .spk .ic { width: 16px; height: 16px; stroke-width: 2.8; }
@@ -817,6 +820,8 @@ body.pilot:has(#word-card:not(.hidden)) :is(#mission, #topbar, #minimap, #walk-p
 .pill-btn.need, .pill-btn.heard { position: relative; }
 #word-card.pilot .wc-say { grid-template-columns: auto minmax(0, 1fr); padding: 0; border: 0; gap: 10px; }
 #word-card.pilot .wc-say p[lang="ne"] { font-size: 15px; color: var(--ink-2); }
+#word-card.pilot .wc-say-text { min-width: 0; }
+#word-card.pilot .wc-say-text .tr-line { display: block; font-size: 14px; }
 .wc-extra { display: flex; flex-wrap: wrap; gap: 8px; }
 .wc-extra:empty { display: none; }
 .wc-extra .pill-btn { background: color-mix(in srgb, var(--stage) 14%, #fff); }
@@ -849,13 +854,14 @@ body:has(#word-card[data-mode="model"]) :is(#hotspots, .tour-ui) { visibility: h
 .fact-btn.on { background: var(--sun); }
 .model-fact { font-size: 14px; line-height: 1.3; }
 .model-fact .emo-img { width: 1.4em; height: 1.4em; }
-#word-card[data-mode="culture"] .wc-pane { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; min-height: 0; }
-#word-card[data-mode="culture"] .wc-back { position: static; justify-self: start; min-height: 48px; }
+#word-card[data-mode="culture"] .wc-pane { display: grid; grid-template-rows: minmax(0, 1fr); min-height: 0; padding-top: 48px; }   /* room for the card's X */
 .wc-culture { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; gap: 4px; text-align: center; }
 .wc-culture:has(> img) { grid-template-rows: minmax(0, 1fr) auto auto; }
-.wc-culture iframe, #yt-slot { width: 100%; height: 100%; min-height: 160px; border: 0; border-radius: 14px; }
+.wc-culture video { width: 100%; height: 100%; min-height: 0; border-radius: 14px; background: #000; object-fit: contain; }
+.hs-video .pin { background: #fff; color: var(--stage, var(--ink)); }
 .wc-culture img { height: 100%; max-width: 100%; min-height: 0; object-fit: contain; }
 .wc-culture p[lang="ne"] { font-size: 18px; font-weight: 600; }
+.wc-culture p .icon-btn { display: inline-grid; width: 36px; height: 36px; margin-left: 6px; vertical-align: middle; }
 
 /* phones upright: the bottom sheet gets a row for "find this person"; button labels go under the icons */
 @media (max-width: 699px) {
@@ -884,7 +890,7 @@ body:has(#word-card[data-mode="model"]) :is(#hotspots, .tour-ui) { visibility: h
   #word-card.pilot .tri-en .icon-btn, #word-card.pilot .tri-ne .icon-btn { width: 40px; height: 40px; }
   .wc-story p { font-size: 14px; } .wc-story .tr-line { display: none; }
   .wc-story { padding: 4px 10px; }
-  #word-card.pilot .wc-say p[lang="ne"] { display: none; }
+  #word-card.pilot .wc-say-text { display: none; }
   .pill-btn { min-height: 44px; font-size: 14px; }
   .model-side { padding-top: 40px; gap: 4px; }
   .model-name b { font-size: 20px; }

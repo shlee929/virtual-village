@@ -385,6 +385,16 @@ function buildHotspots() {
       const top = ground ? [at[0], at[1] + size, at[2]] : [at[0], at[1] + size / 2, at[2]];
       hsLayer.appendChild(el);
       hotspots.push({ el, world: new pc.Vec3(...at), top: new pc.Vec3(...top), ground, fs: 0, item: sp.item, hint: hinted === sp.item });
+      if (state.stage.pilot && w.culture && st0 === 'found') {   // pilot: the culture clip waits beside the person once met
+        const v = document.createElement('button');
+        v.className = `hs hs-obj hs-video${learning.cultureSeen(sp.item) ? '' : ' active'}`;
+        v.setAttribute('aria-label', t('culture'));
+        v.innerHTML = `<span class="pin">${icon('video')}</span>`;
+        v.addEventListener('click', (e) => { e.stopPropagation(); learning.openCulture(sp.item); });
+        const side = spotWorld(n, { ...sp, u: sp.u + 0.03 }).at;
+        hsLayer.appendChild(v);
+        hotspots.push({ el: v, world: new pc.Vec3(side[0], side[1] + (ground ? size * 1.3 : 0), side[2]) });
+      }
     } else {
       el.className = `hs hs-obj ${st}${hinted === sp.item ? ' is-hint' : ''}`;
       el.innerHTML = `<span class="pin">${icon(st0 === 'found' ? 'check' : 'search')}</span>`;

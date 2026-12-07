@@ -7,7 +7,7 @@
 // Everything is a <button>, so Tab + Enter works too.
 import { t, L, getLang, toDeva, NE_NUM, I18N } from './i18n.js';
 import { icon } from './icons.js';
-import { emojiImg } from './emoji.js';
+import { emojiImg, figHead } from './emoji.js';
 import { $, $$, esc, shuffle, openModal, closeModal } from './ui.js';
 
 const CHOICES = 4;             // word cards per question
@@ -73,7 +73,7 @@ export function createActivities({ tour, speak, onComplete, onFinish }) {
   const num = (n) => (getLang() === 'ne' ? toDeva(n) : String(n));
   const tr = (obj) => { const s = L(obj); return s === obj?.ne ? '' : s; };     // translation line, empty in the Nepali UI
   const emo = (e) => `<span class="emo">${emojiImg(e)}</span>`;
-  const art = (w, id) => (w.pic ? `<img src="${esc(w.pic)}" alt="">` : w.emoji ? emo(w.emoji) : `<img src="assets/cards/${esc(id)}.jpg" alt="">`);
+  const art = (w, id) => (w.pic ? `<img src="${esc(w.pic)}" alt="">` : w.figure ? `<span class="emo">${figHead(w.figure)}</span>` : w.emoji ? emo(w.emoji) : `<img src="assets/cards/${esc(id)}.jpg" alt="">`);
   function feedback(msg, kind = '') { const f = $('#act-feedback'); f.textContent = msg; f.className = `feedback ${kind}`; }
   function complete() {
     feedback(t('actDone'), 'ok');
