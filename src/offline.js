@@ -36,19 +36,49 @@ async function coreUrls(tour) {
   return urls;
 }
 
-/** Save what is missing; drop files of older deploys (?v= stamps). Names that do not exist (404) are skipped. */
-async function saveCore(tour) {
+/**
+ * Save what is missing; drop files of older deploys (?v= stamps). Names that do not exist (404) are skipped.
+ * @param {(done: number, total: number) => void} onStep
+ * @returns {Promise<{ added: number, failed: number }>}  failed: files that could not be fetched (no internet)
+ */
+async function saveCore(tour, onStep) {
   const urls = await coreUrls(tour);
   const cache = await caches.open(CORE);
-  await Promise.all([...urls].map(async (u) => { if (!(await cache.match(u))) await cache.add(u).catch(() => {}); }));
+  let done = 0, added = 0, failed = 0;
+  await Promise.all([...urls].map(async (u) => {
+    if (!(await cache.match(u))) {
+      try {
+        const res = await fetch(u);
+        if (res.ok) { await cache.put(u, res); added++; } else if (res.status !== 404) failed++;
+      } catch { failed++; }
+    }
+    onStep(++done, urls.size);
+  }));
   for (const req of await cache.keys()) if (req.url.includes('?v=') && !urls.has(req.url)) await cache.delete(req);
+  return { added, failed };
 }
 
 export function setupOffline({ tour, toast }) {
   const btn = document.querySelector('#btn-offline');
   if (!('serviceWorker' in navigator) || !window.caches) { btn.remove(); return { render() {} }; }   // http:// or an old browser
-  navigator.serviceWorker.register('sw.js').catch((e) => console.warn('service worker', e));
-  navigator.serviceWorker.ready.then(() => saveCore(tour)).catch((e) => console.warn('offline core', e));
+
+  // the app files first (automatic); the button shows their progress, then offers the 3D save
+  let core = 'saving';          // saving | ok | failed
+  let coreP = 0;
+  async function runCore() {
+    core = 'saving'; coreP = 0; render();
+    try {
+      await navigator.serviceWorker.register('sw.js');
+      await navigator.serviceWorker.ready;
+      const { added, failed } = await saveCore(tour, (d, n) => { coreP = Math.floor((d / n) * 100); render(); });
+      core = failed ? 'failed' : 'ok';
+      if (core === 'ok' && added) toast(t('offlineCoreDone'), 'ok');
+    } catch (e) {
+      console.warn('offline core', e);
+      core = 'failed';
+    }
+    render();
+  }
 
   const nodes = tour.nodes.filter((n) => n.splat && n.splatBytes);
   const total = nodes.reduce((s, n) => s + n.splatBytes, 0);
@@ -58,20 +88,32 @@ export function setupOffline({ tour, toast }) {
 
   const num = (n) => (getLang() === 'ne' ? toDeva(n) : String(n));
   const mb = (b) => `${num(Math.max(1, Math.round(b / 1e6)))} MB`;
+  const setLabel = (s) => { btn.setAttribute('aria-label', s); btn.title = s; };
   const left = () => nodes.filter((n) => !saved.has(n.id)).reduce((s, n) => s + n.splatBytes, 0);
   function render() {
+    if (core !== 'ok') {
+      const saving = core === 'saving';
+      btn.innerHTML = `${icon(saving ? 'download' : 'restart')}<span>${saving ? `${num(coreP)}%` : ''}</span>`;
+      setLabel(t(saving ? 'offlineCore' : 'offlineCoreRetry'));
+      btn.classList.toggle('busy', saving);
+      btn.classList.remove('ready');
+      btn.style.setProperty('--p', String(coreP));
+      return;
+    }
     if (saved.size === nodes.length) state = 'done';
     const done = total - left() + got;
     const ic = { idle: 'download', busy: 'download', done: 'check', failed: 'restart' }[state];
     const text = state === 'busy' ? `${num(Math.floor((done / total) * 100))}%` : state === 'done' ? '' : mb(left());
     btn.innerHTML = `${icon(ic)}${text ? `<span>${text}</span>` : ''}`;
-    btn.setAttribute('aria-label', t({ idle: 'offlineSave', busy: 'offlineSaving', done: 'offlineReady', failed: 'offlineRetry' }[state]));
+    setLabel(t({ idle: 'offlineSave', busy: 'offlineSaving', done: 'offlineReady', failed: 'offlineRetry' }[state]));
     btn.classList.toggle('ready', state === 'done');
     btn.classList.toggle('busy', state === 'busy');
     btn.style.setProperty('--p', String(Math.floor((done / total) * 100)));
   }
 
   async function download() {
+    if (core === 'saving') { toast(t('offlineCore')); return; }
+    if (core === 'failed') { runCore(); return; }
     if (state === 'busy' || state === 'done') { if (state === 'done') toast(t('offlineReady'), 'ok'); return; }
     state = 'busy'; render();
     navigator.storage?.persist?.().catch(() => {});      // ask the browser not to clear the files when space runs low
@@ -110,6 +152,6 @@ export function setupOffline({ tour, toast }) {
     render();
   });
   btn.addEventListener('click', download);
-  render();
+  runCore();
   return { render };
 }
