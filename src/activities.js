@@ -248,7 +248,7 @@ export function createActivities({ tour, speak, onComplete, onFinish }) {
       <div class="stall" role="group"></div>
       <div class="basket"><span class="basket-icon" aria-hidden="true">${emojiImg('🧺')}</span><div class="basket-items"></div>
         <p class="counter"><b id="c-num">०</b><small id="c-word" lang="ne"></small></p></div>
-      <div class="row"><button class="btn btn-secondary" id="c-done">✔ ${esc(t('countDone'))}</button></div>
+      <div class="row"><button class="btn btn-secondary" id="c-done">${icon('check')} ${esc(t('countDone'))}</button></div>
       <div class="total-q hidden"></div></div>`;
     const stall = $('.stall', body()), basket = $('.basket-items', body());
     const showCount = () => { $('#c-num').textContent = toDeva(got); $('#c-word').textContent = got ? NE_NUM[got] : ''; };

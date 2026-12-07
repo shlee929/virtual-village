@@ -30,7 +30,9 @@ async function coreUrls(tour) {
     for (const [p] of text.matchAll(/assets\/[\w\-./]+\.\w+/g)) if (!p.endsWith('.sog') && !p.endsWith('.ply')) urls.add(abs(p));
     for (const { segment } of seg.segment(text)) if (/\p{Extended_Pictographic}/u.test(segment)) urls.add(abs(`assets/emoji/${emojiCode(segment)}.webp`));
   }
-  for (const [id, w] of Object.entries(tour.words)) if (!w.pic && !w.emoji) urls.add(abs(`assets/cards/${id}.jpg`));   // photo cards (learn.js)
+  // photo cards: only words a stage shows as a picture (spots in learn.js, game cards in activities.js)
+  const shown = tour.stages.flatMap((s) => [...s.spots, ...(s.activity?.targets || []), ...(s.activity?.pieces || [])].map((x) => x.item));
+  for (const id of new Set(shown)) { const w = tour.words[id]; if (w && !w.pic && !w.emoji) urls.add(abs(`assets/cards/${id}.jpg`)); }
   return urls;
 }
 
