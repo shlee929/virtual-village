@@ -923,6 +923,8 @@ learning = createLearning({
 offline = setupOffline({ tour: state.tour, toast });
 setLite(lite);
 $('#btn-lite').addEventListener('click', () => { setLite(!lite); toast(t(lite ? 'liteOn' : 'liteOff'), 'ok'); });
+$('#btn-about').addEventListener('click', () => openModal($('#about'), '#about-close'));
+$('#about-close').addEventListener('click', () => closeModal($('#about')));
 $('#btn-reset').addEventListener('click', () => openModal($('#reset-ask'), '#ra-no'));
 $('#ra-no').addEventListener('click', () => closeModal($('#reset-ask')));
 $('#ra-yes').addEventListener('click', () => {
@@ -943,7 +945,7 @@ document.addEventListener('pointerdown', (e) => { if (!e.target.closest?.('#lang
 // a backdrop click closes a modal only if the press also started on the backdrop
 let pressedOn = null;
 document.addEventListener('pointerdown', (e) => { pressedOn = e.target; }, true);
-['word-card', 'activity', 'passport', 'stage-intro', 'reset-ask'].forEach((id) => $('#' + id).addEventListener('click', (e) => {
+['word-card', 'activity', 'passport', 'stage-intro', 'reset-ask', 'about'].forEach((id) => $('#' + id).addEventListener('click', (e) => {
   if (e.target.id !== id || pressedOn !== e.target) return;
   if (id === 'stage-intro' && e.target.classList.contains('pilot')) return;   // learn.js: any tap starts, after a short lock
   if (id === 'word-card') learning.closeWord(); else closeModal(e.target);

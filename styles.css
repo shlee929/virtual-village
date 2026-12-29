@@ -186,7 +186,7 @@ body:not(.in-tour) .tour-ui { display: none !important; }
 .guide-btn .spk .ic { width: 16px; height: 16px; stroke-width: 2.8; }
 
 /* ---------------------------------------------------------------- landing: stage select on a blurred village photo */
-.screen { position: fixed; inset: 0; z-index: 30; overflow: hidden auto; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: clamp(18px, 3vh, 36px);
+.screen { position: fixed; inset: 0; z-index: 30; overflow: hidden auto; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; gap: clamp(18px, 3vh, 36px);
   padding: calc(clamp(18px, 3.5vh, 40px) + var(--safe-t)) calc(clamp(18px, 3vw, 56px) + var(--safe-r)) calc(clamp(18px, 4vh, 48px) + var(--safe-b)) calc(clamp(18px, 3vw, 56px) + var(--safe-l));
   background: var(--night); color: #fff; isolation: isolate; }
 .land-bg { position: fixed; inset: -40px; z-index: -1; background: url("assets/thumbs/ou_155310.jpg") center 45% / cover; filter: blur(14px) saturate(1.25) brightness(.9); }
@@ -202,6 +202,16 @@ body:not(.in-tour) .tour-ui { display: none !important; }
   transition: background-color var(--t-fast), color var(--t-fast); }
 .seg .chip:hover { background: rgba(255, 255, 255, .14); }
 .seg .chip.on { background: #fff; color: var(--ink); }
+
+.about-link { justify-self: center; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 18px; border: 0; border-radius: 999px;
+  background: rgba(14, 20, 34, .55); color: #fff; font-weight: 700; font-size: 15px; }
+.about-link:hover { background: rgba(14, 20, 34, .8); }
+.about-link .ic { flex: none; width: 20px; height: 20px; }
+.about-card { font-size: 16px; line-height: 1.55; }
+.about-card h3 { font-family: var(--f-display); font-weight: 800; font-size: 24px; }
+.about-card a { color: var(--focus); font-weight: 700; overflow-wrap: anywhere; }
+.about-no { padding: 12px 14px; border-radius: var(--r-sm); background: color-mix(in srgb, var(--coral) 12%, #fff); font-weight: 700; }
+.about-third { font-size: 14px; color: var(--ink-2); }
 
 .stage-grid { align-self: center; justify-self: center; width: 100%; max-width: 1720px; list-style: none; margin: 0; padding: 0;
   display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(12px, 1.3vw, 24px); }
@@ -581,7 +591,7 @@ body.aligning #mission, body.aligning .hs-obj, body.aligning .hs-stk { display: 
 /* ---------------------------------------------------------------- phones (portrait) */
 @media (max-width: 699px) {
   :root { --gap: 10px; }
-  .screen { grid-template-rows: auto auto; align-content: start; gap: 16px; padding: calc(14px + var(--safe-t)) calc(14px + var(--safe-r)) calc(18px + var(--safe-b)) calc(14px + var(--safe-l)); }
+  .screen { grid-template-rows: auto auto auto; align-content: start; gap: 16px; padding: calc(14px + var(--safe-t)) calc(14px + var(--safe-r)) calc(18px + var(--safe-b)) calc(14px + var(--safe-l)); }
   .land-top { flex-wrap: wrap; gap: 12px; }
   .brand { flex: 1; min-width: 0; }
   .brand h1 { font-size: clamp(26px, 9vw, 34px); }
@@ -672,7 +682,7 @@ body.aligning #mission, body.aligning .hs-obj, body.aligning .hs-stk { display: 
 
 /* ---------------------------------------------------------------- phones held sideways: keep the six cards in one row */
 @media (max-height: 520px) and (min-width: 600px) {
-  .screen { grid-template-rows: auto 1fr; gap: 12px; padding-top: calc(10px + var(--safe-t)); padding-bottom: calc(12px + var(--safe-b)); }
+  .screen { grid-template-rows: auto 1fr auto; gap: 12px; padding-top: calc(10px + var(--safe-t)); padding-bottom: calc(12px + var(--safe-b)); }
   .brand h1 { font-size: 30px; }
     .land-tools { width: auto; margin-left: auto; flex-wrap: nowrap; }
   .seg { flex: none; }
