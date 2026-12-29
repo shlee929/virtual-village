@@ -94,6 +94,12 @@ uniform float uMix;
 uniform vec3 uTravel;
 uniform float uZoomA;
 uniform float uZoomB;
+uniform vec3 uEyeA;
+uniform vec3 uEyeB;
+uniform vec3 uWallNormalA;
+uniform vec3 uWallNormalB;
+uniform vec3 uWallDepthA;
+uniform vec3 uWallDepthB;
 // magnify around the walking direction t (s > 1 = step forward); 2*atan(tan(th/2)/s) keeps the whole sphere continuous
 vec3 zoomDir(vec3 d, vec3 t, float s) {
   if (abs(s - 1.0) < 1e-4) return d;
@@ -104,17 +110,39 @@ vec3 zoomDir(vec3 d, vec3 t, float s) {
   float th = 2.0 * atan(tan(acos(c) * 0.5) / s);
   return cos(th) * t + sin(th) * (p / lp);
 }
-vec2 equirectUV(vec3 d, float yaw) {
+// Intersect the ray with the same calibrated facade as the SHARP splats.
+float facadeU(vec3 p) {
+  return 1888.0 + atan(p.x, -p.z) * 651.8986469;
+}
+vec3 facadeRay(vec3 d, vec3 eye, vec3 normal, vec3 depth) {
+  if (depth.x <= 0.0) return d;
+  float denom = dot(normal, d);
+  float side = facadeU(d);
+  if (denom < 0.08 || d.y < 0.0 || side > 1410.0) return d;
+  vec3 p = d;
+  float cameraDepth = dot(normal, eye);
+  for (int i = 0; i < 4; ++i) {
+    float x = facadeU(p);
+    float wall = depth.x + (depth.y-depth.x)*smoothstep(408.,472.,x)
+                         + (depth.z-depth.y)*smoothstep(762.,816.,x);
+    p = eye + d * ((wall-cameraDepth)/denom);
+  }
+  float w = smoothstep(15.,130.,side)*(1.-smoothstep(1240.,1360.,side))
+          * smoothstep(0.,0.115,d.y)*(1.-smoothstep(0.855,0.97,d.y));
+  return normalize(mix(d, normalize(p), w));
+}
+vec2 equirectUV(vec3 d, float yaw, vec3 eye, vec3 normal, vec3 depth) {
   float c = cos(yaw), s = sin(yaw);
   vec3 l = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  l = facadeRay(l, eye, normal, depth);
   float lon = atan(l.x, -l.z);
   float lat = asin(clamp(l.y, -1.0, 1.0));
   return vec2(lon / 6.28318531 + 0.5, 0.5 - lat / 3.14159265);
 }
 void main(void) {
   vec3 d = normalize(vDir);
-  vec3 a = textureLod(uTexA, equirectUV(zoomDir(d, uTravel, uZoomA), uYawA), 0.0).rgb;
-  vec3 b = textureLod(uTexB, equirectUV(zoomDir(d, uTravel, uZoomB), uYawB), 0.0).rgb;
+  vec3 a = textureLod(uTexA, equirectUV(zoomDir(d, uTravel, uZoomA), uYawA, uEyeA, uWallNormalA, uWallDepthA), 0.0).rgb;
+  vec3 b = textureLod(uTexB, equirectUV(zoomDir(d, uTravel, uZoomB), uYawB, uEyeB, uWallNormalB, uWallDepthB), 0.0).rgb;
   gl_FragColor = vec4(mix(a, b, uMix), 1.0);
 }`;
 const panoMat = new pc.ShaderMaterial({
@@ -126,13 +154,28 @@ panoMat.depthWrite = false;
 panoMat.depthTest = false;
 const blankTex = new pc.Texture(device, { width: 1, height: 1, format: pc.PIXELFORMAT_RGBA8, mipmaps: false });
 blankTex.lock().set([226, 236, 250, 255]); blankTex.unlock();
-const pano = { a: blankTex, b: blankTex, yawA: 0, yawB: 0, mix: 0, travel: [0, 0, -1], zoomA: 1, zoomB: 1 };
+const pano = { a: blankTex, b: blankTex, nodeA: null, nodeB: null, yawA: 0, yawB: 0, mix: 0, travel: [0, 0, -1], zoomA: 1, zoomB: 1 };
+const noFacade = [0, 0, 0];
+function syncPanoEyes() {
+  const c = camera.getPosition();
+  for (const key of ['A', 'B']) {
+    const node = pano['node' + key];
+    const eye = node?.panoFacade ? rotY([c.x - node.position[0], c.y - node.position[1], c.z - node.position[2]], -node.yaw) : noFacade;
+    panoMat.setParameter('uEye' + key, eye);
+  }
+}
 const syncPano = () => {
   panoMat.setParameter('uTexA', pano.a); panoMat.setParameter('uTexB', pano.b);
   panoMat.setParameter('uYawA', pano.yawA * DEG); panoMat.setParameter('uYawB', pano.yawB * DEG);
   panoMat.setParameter('uMix', pano.mix);
   panoMat.setParameter('uTravel', pano.travel);
   panoMat.setParameter('uZoomA', pano.zoomA); panoMat.setParameter('uZoomB', pano.zoomB);
+  for (const key of ['A', 'B']) {
+    const facade = pano['node' + key]?.panoFacade;
+    panoMat.setParameter('uWallNormal' + key, facade?.normal || noFacade);
+    panoMat.setParameter('uWallDepth' + key, facade?.distance_m || noFacade);
+  }
+  syncPanoEyes();
 };
 syncPano();
 const panoBox = new pc.Entity('pano');
@@ -229,17 +272,30 @@ const photoAtRest = (n) => (n.splatKind || '').startsWith('proxy') || !!n.photoA
 function ensureSplat(node) {
   let s = splats.get(node.id);
   if (s) return s.promise;
-  s = { entity: null, fade: 0, settled: true };
+  // For uncropped SHARP scenes, depth-sort the splats within their own local
+  // instance. This avoids shared work-buffer sorting artifacts after rotation.
+  const direct = node.splatKind === 'sharp' && !node.splatCrop && !params.has('align');
+  s = { entity: null, fade: 0, settled: true, direct };
   s.promise = new Promise((resolve, reject) => {
     const asset = new pc.Asset('splat-' + node.id, 'gsplat', { url: node.splat });
     asset.once('load', () => {
       const e = new pc.Entity('splat-' + node.id);
-      e.addComponent('gsplat', { asset });
+      e.addComponent('gsplat', { asset, unified: !direct });
       applySplatTransform(e, node);
-      e.gsplat.setWorkBufferModifier(FADE_MOD);
-      e.gsplat.setParameter('uFade', 0);
-      e.gsplat.setParameter('uCropCenter', node.position);
-      e.gsplat.setParameter('uCropR', node.splatCrop || 0);
+      if (direct) {
+        const material = e.gsplat.material;
+        material.getShaderChunks(pc.SHADERLANGUAGE_GLSL).set('gsplatModifyPS', `
+          uniform float uFade;
+          void modifySplatColor(vec2 gaussianUV, inout vec4 color) { color.a *= uFade; }
+        `);
+        material.setParameter('uFade', 0);
+        material.update();
+      } else {
+        e.gsplat.setWorkBufferModifier(FADE_MOD);
+        e.gsplat.setParameter('uFade', 0);
+        e.gsplat.setParameter('uCropCenter', node.position);
+        e.gsplat.setParameter('uCropR', node.splatCrop || 0);
+      }
       e.enabled = false;
       app.root.addChild(e);
       s.entity = e;
@@ -257,6 +313,10 @@ function setSplatFade(s, f) {
   s.fade = f;
   const on = f > 0.003;
   if (s.entity.enabled !== on) s.entity.enabled = on;
+  if (s.direct) {
+    s.entity.gsplat.material.setParameter('uFade', f);
+    return;
+  }
   s.entity.gsplat.setParameter('uFade', f);
   s.entity.gsplat.workBufferUpdate = WB_ALWAYS;
   s.settled = false;
@@ -282,7 +342,7 @@ const nodeById = (id) => state.tour.nodes.find((n) => n.id === id);
 const pathIds = () => (state.stage ? state.stage.nodes : state.tour.nodes.map((n) => n.id));
 const inPath = (id) => pathIds().includes(id);
 const num = (n) => (getLang() === 'ne' ? toDeva(n) : String(n));
-function setCamPos(p) { camera.setPosition(p[0], p[1], p[2]); panoBox.setPosition(p[0], p[1], p[2]); }
+function setCamPos(p) { camera.setPosition(p[0], p[1], p[2]); panoBox.setPosition(p[0], p[1], p[2]); syncPanoEyes(); }
 let learning = null;
 let offline = null;
 
@@ -541,7 +601,7 @@ async function enterNode(node, { faceYaw } = {}) {
   const tex = await bestTexture(node, 1500);
   status('');
   if (my !== enterSeq || state.screen !== 'tour') return false;
-  pano.a = tex; pano.yawA = node.yaw; pano.mix = 0; syncPano();
+  pano.a = tex; pano.nodeA = node; pano.yawA = node.yaw; pano.mix = 0; syncPano();
   panoTexture(node, (full) => { if (state.node === node && pano.a !== full && !state.busy) { pano.a = full; syncPano(); } });
   if (faceYaw !== undefined) view.yaw = faceYaw;
   applyView();
@@ -615,7 +675,7 @@ async function moveTo(B, { fast = false, last = true } = {}) {
   }
   const fA0 = sA?.entity ? sA.fade : 0;
   const restB = !last || !sB ? false : photoAtRest(B);
-  pano.b = await texBP; pano.yawB = B.yaw; pano.mix = 0; syncPano();
+  pano.b = await texBP; pano.nodeB = B; pano.yawB = B.yaw; pano.mix = 0; syncPano();
 
   if (!reducedMotion.matches && (sA?.entity || sB?.entity)) {
     // A move that touches a 3D zone: one continuous camera flight through the splat(s).
@@ -652,7 +712,7 @@ async function moveTo(B, { fast = false, last = true } = {}) {
   }
   if (sA?.entity) setSplatFade(sA, 0);
   if (sB?.entity && restB) setSplatFade(sB, 0);
-  pano.a = pano.b; pano.yawA = pano.yawB; pano.mix = 0; syncPano();
+  pano.a = pano.b; pano.nodeA = pano.nodeB; pano.yawA = pano.yawB; pano.mix = 0; syncPano();
   state.node = B;
   state.offset = [0, 0, 0];
   setCamPos(pb);

@@ -2354,20 +2354,24 @@
     "ou_154641",
     "ou_154836"
    ],
-   "splat": "assets/splats/ou_154719.difix.sog",
-   "splatKind": "trained",
-   "splatTransform": {
-    "position": [
+   "splat": "assets/splats/ou_154719.sharp-facade.v2.sog",
+   "splatKind": "sharp",
+   "splatTransform": null,
+   "splatCrop": 0,
+   "walkRadius": 2,
+   "panoFacade": {
+    "normal": [
+     -0.8333580493927002,
      0,
-     0,
-     0
+     0.5527335405349731
     ],
-    "yaw": 0,
-    "scale": 1
+    "distance_m": [
+     15.822,
+     13.593,
+     14.362
+    ]
    },
-   "splatCrop": 20,
-   "walkRadius": 5,
-   "splatBytes": 11432836,
+   "splatBytes": 13868836,
    "panoBytes": 1014793
   },
   {
