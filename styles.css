@@ -164,6 +164,8 @@ body:not(.in-tour) .tour-ui { display: none !important; }
 #btn-offline.ready .ic { color: var(--leaf); }
 #btn-offline.off { opacity: .55; }
 #btn-offline.busy { background: conic-gradient(color-mix(in srgb, var(--leaf) 45%, #fff) calc(var(--p, 0) * 1%), var(--glass) 0); }
+#btn-lite[aria-pressed="true"] { background: var(--leaf); color: #fff; }
+#btn-lite[aria-pressed="true"] .ic { color: #fff; }
 .hud-pill:active { transform: translateY(2px); }
 .lang-btn { font-family: var(--f-display); font-weight: 700; font-size: 19px; }
 
@@ -584,8 +586,8 @@ body.aligning #mission, body.aligning .hs-obj, body.aligning .hs-stk { display: 
   .brand { flex: 1; min-width: 0; }
   .brand h1 { font-size: clamp(26px, 9vw, 34px); }
   .brand p { font-size: 15px; }
-  .land-tools { width: 100%; margin: 0; }
-  .seg { flex: 1; min-width: 0; }
+    .land-tools { width: 100%; margin: 0; flex-wrap: wrap; }
+  .seg { flex: 1 1 100%; min-width: 0; }
   .seg .chip { flex: 1; min-width: 0; min-height: 42px; padding: 0 4px; font-size: clamp(12.5px, 4vw, 15px); }
   .hud-pill, .hud-btn, .icon-btn { height: 50px; }
   .hud-btn, .icon-btn { width: 50px; }
@@ -672,6 +674,11 @@ body.aligning #mission, body.aligning .hs-obj, body.aligning .hs-stk { display: 
 @media (max-height: 520px) and (min-width: 600px) {
   .screen { grid-template-rows: auto 1fr; gap: 12px; padding-top: calc(10px + var(--safe-t)); padding-bottom: calc(12px + var(--safe-b)); }
   .brand h1 { font-size: 30px; }
+    .land-tools { width: auto; margin-left: auto; flex-wrap: nowrap; }
+  .seg { flex: none; }
+  .seg .chip { padding: 0 10px; font-size: 15px; }
+  #btn-lite, #btn-offline { width: 50px; padding: 0; justify-content: center; }
+  #btn-lite span, #btn-offline span { display: none; }
   .stage-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); max-width: none; gap: 10px; }
   .sc-art { height: auto; aspect-ratio: 1 / 1; }
   .sc-emoji { font-size: 46px; }
