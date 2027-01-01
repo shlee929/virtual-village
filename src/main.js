@@ -267,7 +267,11 @@ function applySplatTransform(e, node, tr = node.splatTransform || {}) {
 const WB_ALWAYS = pc.WORKBUFFER_UPDATE_ALWAYS ?? 2;
 const WB_AUTO = pc.WORKBUFFER_UPDATE_AUTO ?? 0;
 const splats = new Map();      // id -> { entity, promise, fade, settled }
-const isKey = (n) => n?.media === '3dgs' && !!n.splat;
+// Lite Mode (low-spec devices): every spot is treated as a "360" spot, so no splat is downloaded or drawn.
+// Chosen on the landing screen and remembered on this device.
+let lite = false;
+try { lite = localStorage.getItem('vv.lite') === '1'; } catch { /* storage blocked */ }
+const isKey = (n) => (!lite || params.has('align')) && n?.media === '3dgs' && !!n.splat;
 const photoAtRest = (n) => (n.splatKind || '').startsWith('proxy') || !!n.photoAtRest;   // photoAtRest: trained splat with artifacts on the capture point
 function ensureSplat(node) {
   let s = splats.get(node.id);
@@ -877,6 +881,12 @@ function toLanding() {
   try { history.replaceState(null, '', location.pathname); } catch { /* file:// */ }
   ($(`.stage-card[data-stage="${state.stage?.id}"]`) || $('.stage-card'))?.focus();
 }
+function setLite(on) {
+  lite = on;
+  try { localStorage.setItem('vv.lite', on ? '1' : '0'); } catch { /* storage blocked */ }
+  $('#btn-lite').setAttribute('aria-pressed', String(on));
+  if (on) pruneSplats(new Set());       // free the 3D models already in memory
+}
 function toggleLangMenu(open) {
   const menu = $('#lang-menu');
   const on = open ?? menu.classList.contains('hidden');
@@ -911,6 +921,10 @@ learning = createLearning({
 });
 
 offline = setupOffline({ tour: state.tour, toast });
+setLite(lite);
+$('#btn-lite').addEventListener('click', () => { setLite(!lite); toast(t(lite ? 'liteOn' : 'liteOff'), 'ok'); });
+$('#btn-about').addEventListener('click', () => openModal($('#about'), '#about-close'));
+$('#about-close').addEventListener('click', () => closeModal($('#about')));
 $('#btn-reset').addEventListener('click', () => openModal($('#reset-ask'), '#ra-no'));
 $('#ra-no').addEventListener('click', () => closeModal($('#reset-ask')));
 $('#ra-yes').addEventListener('click', () => {
@@ -931,7 +945,7 @@ document.addEventListener('pointerdown', (e) => { if (!e.target.closest?.('#lang
 // a backdrop click closes a modal only if the press also started on the backdrop
 let pressedOn = null;
 document.addEventListener('pointerdown', (e) => { pressedOn = e.target; }, true);
-['word-card', 'activity', 'passport', 'stage-intro', 'reset-ask'].forEach((id) => $('#' + id).addEventListener('click', (e) => {
+['word-card', 'activity', 'passport', 'stage-intro', 'reset-ask', 'about'].forEach((id) => $('#' + id).addEventListener('click', (e) => {
   if (e.target.id !== id || pressedOn !== e.target) return;
   if (id === 'stage-intro' && e.target.classList.contains('pilot')) return;   // learn.js: any tap starts, after a short lock
   if (id === 'word-card') learning.closeWord(); else closeModal(e.target);

@@ -9,8 +9,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=pilot1m">
-  <script type="importmap">{"imports": {"playcanvas": "./vendor/playcanvas.mjs", "./src/activities.js": "./src/activities.js?v=pilot1m", "./src/align.js": "./src/align.js?v=pilot1m", "./src/audio.js": "./src/audio.js?v=pilot1m", "./src/emoji.js": "./src/emoji.js?v=pilot1m", "./src/i18n.js": "./src/i18n.js?v=pilot1m", "./src/icons.js": "./src/icons.js?v=pilot1m", "./src/learn.js": "./src/learn.js?v=pilot1m", "./src/model3d.js": "./src/model3d.js?v=pilot1m", "./src/offline.js": "./src/offline.js?v=pilot1m", "./src/ui.js": "./src/ui.js?v=pilot1m"}}</script>
+  <link rel="stylesheet" href="styles.css?v=terms1">
+  <script type="importmap">{"imports": {"playcanvas": "./vendor/playcanvas.mjs", "./src/activities.js": "./src/activities.js?v=pilot1m", "./src/align.js": "./src/align.js?v=pilot1m", "./src/audio.js": "./src/audio.js?v=pilot1m", "./src/emoji.js": "./src/emoji.js?v=pilot1m", "./src/i18n.js": "./src/i18n.js?v=terms1", "./src/icons.js": "./src/icons.js?v=lite1", "./src/learn.js": "./src/learn.js?v=pilot1m", "./src/model3d.js": "./src/model3d.js?v=pilot1m", "./src/offline.js": "./src/offline.js?v=pilot1m", "./src/ui.js": "./src/ui.js?v=pilot1m"}}</script>
 </head>
 <body>
   <canvas id="app" aria-label="360° / 3D"></canvas>
@@ -27,11 +27,13 @@
       <div class="land-tools">
         <div class="seg" id="lang-chips" role="group" data-i18n-aria="langLabel"></div>
         <button id="landing-passport" class="hud-pill" data-icon="award" data-i18n-aria="passport"><span id="land-pp-count"></span></button>
+        <button id="btn-lite" class="hud-pill" data-icon="image" data-i18n-aria="liteMode" aria-pressed="false"><span>Lite</span></button>
         <button id="btn-offline" class="hud-pill"></button>
         <button id="btn-reset" class="hud-btn hidden" data-icon="restart" data-i18n-aria="reset"></button>
       </div>
     </header>
     <ol class="stage-grid" id="stage-grid"></ol>
+    <button id="btn-about" class="about-link" data-icon="info"><span data-i18n="aboutLink"></span></button>
   </section>
 
   <!-- ============ tour chrome ============ -->
@@ -152,6 +154,18 @@
     </div>
   </div>
 
+  <!-- ============ source and terms of use ============ -->
+  <div id="about" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="about-title">
+    <div class="modal-card about-card">
+      <h3 id="about-title" data-i18n="aboutTitle"></h3>
+      <p><span data-i18n="aboutSource"></span><br><a href="https://shlee929.github.io/virtual-village/" target="_blank" rel="noopener">shlee929.github.io/virtual-village</a></p>
+      <p data-i18n="aboutAllowed"></p>
+      <p class="about-no" data-i18n="aboutForbidden"></p>
+      <p class="about-third" data-i18n="aboutThird"></p>
+      <button id="about-close" class="btn btn-go" data-icon="check"><span data-i18n="ok"></span></button>
+    </div>
+  </div>
+
   <!-- ============ start over? (an own dialog: in-app browsers block window.confirm) ============ -->
   <div id="reset-ask" class="modal hidden" role="alertdialog" aria-modal="true" aria-labelledby="ra-text">
     <div class="modal-card">
@@ -163,6 +177,6 @@
     </div>
   </div>
 
-  <script type="module" src="src/main.js?v=sharp1"></script>
+   <script type="module" src="src/main.js?v=terms1"></script>
 </body>
 </html>
