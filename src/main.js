@@ -343,7 +343,7 @@ function pruneSplats(keepIds) {
 const state = { tour: null, node: null, stage: null, screen: 'landing', busy: false, offset: [0, 0, 0] };
 const nodeById = (id) => state.tour.nodes.find((n) => n.id === id);
 // the walkable path: the current stage's spots in capture order (all spots outside a stage, e.g. align mode)
-const pathIds = () => (state.stage ? state.stage.nodes : state.tour.nodes.map((n) => n.id));
+const pathIds = () => (state.stage ? state.stage.nodes : state.tour.nodes.filter((n) => !n.set).map((n) => n.id));
 const inPath = (id) => pathIds().includes(id);
 const num = (n) => (getLang() === 'ne' ? toDeva(n) : String(n));
 function setCamPos(p) { camera.setPosition(p[0], p[1], p[2]); panoBox.setPosition(p[0], p[1], p[2]); syncPanoEyes(); }
@@ -405,9 +405,9 @@ function buildHotspots() {
   clearHotspots();
   if (!state.node || state.screen !== 'tour' || state.busy) return;
   const n = state.node, ids = pathIds();
-  const hinted = learning.hintItem(), viewing = learning.viewingItem();
+  const guide = learning.hintTarget(), hinted = guide?.item, viewing = learning.viewingItem();
   // pilot: the hinted person stands at another spot -> the ring that leads that way is what the edge arrow points to
-  const hintAt = state.stage?.pilot && hinted ? ids.indexOf(state.stage.spots.find((s) => s.item === hinted)?.node) : -1;
+  const hintAt = state.stage?.pilot && guide ? ids.indexOf(guide.node) : -1;
   const here = ids.indexOf(n.id);
   for (const id of n.links.filter(inPath)) {
     const m = nodeById(id);
@@ -424,7 +424,7 @@ function buildHotspots() {
     hsLayer.appendChild(el);
     hotspots.push({ el, world: new pc.Vec3(...w), hint: toward });
   }
-  for (const sp of (state.stage?.spots || []).filter((s) => s.node === n.id)) {
+  for (const sp of (state.stage?.spots || []).filter((s) => s.node === n.id && !s.game)) {      // "game": met inside a station's minigame, not in the scene
     const st0 = learning.itemState(sp.item);
     const st = viewing === sp.item ? `${st0} viewing` : st0;      // pilot: to find / now viewing / seen (doc 5)
     if (st === 'hidden') continue;
@@ -434,7 +434,11 @@ function buildHotspots() {
     el.setAttribute('aria-label', st0 === 'found' ? `${w.ne} (${w.thr})` : t('unknownSpot'));
     el.addEventListener('click', (e) => { e.stopPropagation(); learning.tapItem(sp.item); });
     const isSticker = !!(w.emoji || w.pic);
-    if (isSticker) {
+    if (sp.pin) {                      // a real thing in the photo, marked with the picture of its word
+      const st1 = state.stage.stations?.find((x) => x.item === sp.item);
+      const open = st0 === 'active' || (st1 && !learning.stationDone(st1.id));
+      addPicPin(el, at, emojiImg(w.emoji), open, viewing === sp.item || (guide && (hinted === sp.item || (st1 && guide.game === st1.id))), sp.item);
+    } else if (isSticker) {
       // people stand as full-body figures (assets/people, tools/make_people.py); a person with only a face emoji
       // falls back to a role card on a post
       const pic = w.pic ? `<img src="${esc(w.pic)}" alt="">` : emojiImg(w.emoji);
@@ -466,8 +470,25 @@ function buildHotspots() {
       hotspots.push({ el, world: new pc.Vec3(...at), item: sp.item, hint: hinted === sp.item });
     }
   }
+  // minigames that belong to a place, not to one word
+  for (const st of (state.stage?.stations || []).filter((x) => x.node === n.id && !x.item)) {
+    const el = document.createElement('button');
+    el.setAttribute('aria-label', L(st.title));
+    el.addEventListener('click', (e) => { e.stopPropagation(); learning.openStation(st.id); });
+    addPicPin(el, spotWorld(n, st).at, `<img class="pin-face" src="${esc(st.pic)}" alt="">`, !learning.stationDone(st.id), guide?.game === st.id);
+  }
+  // clips with a fixed place in the scene (the others stand beside a person once met, above)
+  for (const v of (state.stage?.videos || []).filter((x) => x.node === n.id)) {
+    const el = document.createElement('button');
+    el.className = `hs hs-obj hs-video${learning.cultureSeen(v.item) ? '' : ' active'}`;
+    el.setAttribute('aria-label', t('culture'));
+    el.innerHTML = `<span class="pin">${icon('video')}</span>`;
+    el.addEventListener('click', (e) => { e.stopPropagation(); learning.openCulture(v.item); });
+    hsLayer.appendChild(el);
+    hotspots.push({ el, world: new pc.Vec3(...spotWorld(n, v).at) });
+  }
   // scanned objects standing in the photo (stages[].props): a 3D pin just above the real thing opens it turnable
-  for (const p of (state.stage?.props || []).filter((x) => x.node === n.id)) {
+  for (const p of (state.stage?.props || []).filter((x) => x.node === n.id && learning.itemState(x.item) !== 'active')) {   // a word of the stage: learned first
     const el = document.createElement('button');
     el.className = 'hs hs-obj hs-3d';
     el.setAttribute('aria-label', L(state.tour.words[p.item].model.label));
@@ -475,8 +496,14 @@ function buildHotspots() {
     el.addEventListener('click', (e) => { e.stopPropagation(); learning.openObject(p.item); });
     const { at } = spotWorld(n, p);
     hsLayer.appendChild(el);
-    hotspots.push({ el, world: new pc.Vec3(at[0], at[1] + (p.h || 1), at[2]), item: p.item });
+    hotspots.push({ el, world: new pc.Vec3(at[0], at[1] + (p.h ?? 1), at[2]), item: p.item });
   }
+}
+function addPicPin(el, at, art, open, hint, item) {
+  el.className = `hs hs-obj hs-pic ${open ? 'active' : 'found'}${hint ? ' is-hint' : ''}`;
+  el.innerHTML = `<span class="pin">${art}</span>${open ? '' : `<span class="stk-badge" aria-hidden="true">${icon('check')}</span>`}`;
+  hsLayer.appendChild(el);
+  hotspots.push({ el, world: new pc.Vec3(...at), item, hint: !!hint });
 }
 const _scr = new pc.Vec3();
 const _scrTop = new pc.Vec3();
@@ -554,7 +581,8 @@ function demoTap() {
 let mapProj = null;
 function buildMinimap() {
   const svg = $('#map-svg');
-  const nodes = state.tour.nodes, ids = pathIds();
+  // scenes that are not on the captured path form a set of their own
+  const nodes = state.tour.nodes.filter((n) => (n.set || '') === (state.node?.set || '')), ids = pathIds();
   const focus = ids.map(nodeById);                       // frame the current stage; the rest of the path fades out
   const xs = focus.map((n) => n.position[0]), zs = focus.map((n) => n.position[2]);
   const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
@@ -562,7 +590,7 @@ function buildMinimap() {
   const s = 140 / span, cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
   mapProj = (p) => [100 + (p[0] - cx) * s, 100 + (p[2] - cz) * s];
   const pending = new Set(learning.pendingNodeIds());
-  const hintSp = state.stage?.spots.find((sp) => sp.item === learning.hintItem());
+  const hintSp = learning.hintTarget();
   let html = `<polyline class="path all" points="${nodes.map((n) => mapProj(n.position).join(',')).join(' ')}"/>`;
   html += `<polyline class="path" points="${focus.map((n) => mapProj(n.position).join(',')).join(' ')}"/>`;
   html += '<path id="map-cone" class="cone" d=""/>';
@@ -723,7 +751,7 @@ async function moveTo(B, { fast = false, last = true } = {}) {
   settleSplats();
   panoTexture(B, (full) => { if (state.node === B && !state.busy && pano.a !== full) { pano.a = full; syncPano(); } });
   state.busy = false;
-  if (last) afterArrive(); else updateWhere();
+  if (last) { afterArrive(); const look = lookOf(B); if (look) turnView({ ...view, ...look }); } else updateWhere();
 }
 
 function stepPath(dir) {
@@ -844,8 +872,16 @@ function showTourUI(on) {
   document.body.classList.toggle('in-tour', on);
   $('#landing').classList.toggle('hidden', on);
 }
+// a spot can name its own first view (tour.json nodes[].look; "up": on an upright phone, which shows less)
+function lookOf(node) {
+  const k = node.look;
+  if (!k) return null;
+  return { yaw: camYawFor(rotY(localDir(window.innerWidth < window.innerHeight ? k.up ?? k.u : k.u, 0.5), node.yaw)), pitch: k.pitch };
+}
 // first view on a spot: towards its first hotspot still to find (else any hotspot, else the next spot)
 function faceYawFor(node) {
+  const look = lookOf(node);
+  if (look) return look.yaw;
   const here = (state.stage?.spots || []).filter((sp) => sp.node === node.id);
   const sp = here.find((x) => learning.itemState(x.item) === 'active') || here[0];
   if (sp) return camYawFor(rotY(localDir(sp.u, 0.5), node.yaw));
@@ -862,7 +898,7 @@ async function startStage(stageId, nodeId, { intro = true } = {}) {
   state.screen = 'tour';
   showTourUI(true);
   const node = (nodeId && inPath(nodeId) && nodeById(nodeId)) || nodeById(state.stage?.start || state.tour.start);
-  view.pitch = -4; view.fov = 75;
+  view.pitch = lookOf(node)?.pitch ?? -4; view.fov = 75;
   if (!(await enterNode(node, { faceYaw: faceYawFor(node) }))) return;
   if (intro && state.stage) learning.showIntro();
 }
@@ -872,7 +908,7 @@ function toLanding() {
   stopVoice();
   learning.setStage(null);              // also drops a game queued to open after the last word card
   document.body.classList.remove('pilot');
-  for (const id of ['stage-intro', 'word-card', 'activity', 'passport']) closeModal($('#' + id));
+  for (const id of ['stage-intro', 'word-card', 'station', 'activity', 'passport']) closeModal($('#' + id));
   state.screen = 'landing';
   clearHotspots();
   for (const s of splats.values()) setSplatFade(s, 0);

@@ -14,9 +14,10 @@ import { say, sayList, stopVoice } from './audio.js';
 const MP4_TEST = new URLSearchParams(location.search).get('mp4');   // ?mp4=<path> tries a clip; read now, main.js rewrites the URL
 import { emojiImg, figHead } from './emoji.js';
 import { createActivities } from './activities.js';
+import { createStations } from './stations.js';
 
 const KEY = 'vv.progress';
-const fresh = () => ({ found: {}, done: [], acts: {}, skip: 0 });
+const fresh = () => ({ found: {}, done: [], acts: {}, games: {}, skip: 0 });
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 // stored progress is untrusted (older builds, hand edits): keep only well-formed fields
 function loadProgress() {
@@ -27,7 +28,9 @@ function loadProgress() {
   if (isObj(raw.found)) for (const [k, v] of Object.entries(raw.found)) if (Array.isArray(v)) found[k] = v.filter((x) => typeof x === 'string');
   const acts = {};
   if (isObj(raw.acts)) for (const [k, v] of Object.entries(raw.acts)) if (isObj(v) && Number.isFinite(v.correct) && Number.isFinite(v.total)) acts[k] = v;
-  return { found, acts, done: Array.isArray(raw.done) ? raw.done.filter((x) => typeof x === 'string') : [], skip: 0 };
+  const games = {};              // stations (minigames in the scene) finished: {stage: [station ids]}
+  if (isObj(raw.games)) for (const [k, v] of Object.entries(raw.games)) if (Array.isArray(v)) games[k] = v.filter((x) => typeof x === 'string');
+  return { found, acts, games, done: Array.isArray(raw.done) ? raw.done.filter((x) => typeof x === 'string') : [], skip: 0 };
 }
 const CONTENT_LANGS = ['thr', 'ne', 'en'];
 // word-card facts get a picture instead of a text label (the label stays as a tooltip)
@@ -50,6 +53,7 @@ export function createLearning({ tour, refresh, toast, onPickStage, onLeaveStage
   let viewing = null;           // pilot: the word whose card is open ("now viewing" hotspot)
   let quest = null;             // pilot: after the culture window, the one thing to find again in the scene
   let introAt = 0;
+  let afterCard = null;         // runs once the open word card is closed, if its word has been learned
   const cultureSeen = new Set();   // pilot: clips watched this visit (their scene pin stops glowing)
   const pilot = () => !!S?.pilot;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch { /* ignore */ } };
@@ -71,6 +75,19 @@ export function createLearning({ tour, refresh, toast, onPickStage, onLeaveStage
   const allFound = (s = S) => items(s).every((i) => isFound(i, s));
   const remaining = () => items().filter((i) => !isFound(i));
   const target = () => { const l = remaining(); return l.length ? l[P.skip % l.length] : null; };
+  // stages with stations: the quiz opens when every word is learned and every minigame is finished
+  const stations = () => S?.stations || [];
+  const gameDone = (id) => (P.games[S.id] || []).includes(id);
+  const nextStation = () => stations().find((st) => !gameDone(st.id)) || null;
+  const ready = () => allFound() && (isDone() || !nextStation());
+  /** what the scene should point to: {item, game, node}; a stage with stations always guides, the others on the hint button */
+  function hintTarget() {
+    if (!S || !(S.stations || hint)) return null;
+    const tg = target();
+    if (tg) { const sp = S.spots.find((x) => x.item === tg); return { item: tg, game: sp.game, node: sp.node }; }
+    const st = ready() ? null : nextStation();
+    return st && { item: null, game: st.id, node: st.node };
+  }
   const spotIndex = (item) => { const sp = S.spots.find((x) => x.item === item); return sp ? S.nodes.indexOf(sp.node) + 1 : 0; };
   const statusOf = (s) => (isDone(s) ? t('done') : foundIn(s).length ? t('inProgress', num(foundIn(s).length), num(items(s).length)) : t('notStarted'));
   const dotsLine = (s) => `<span class="dots-line" aria-hidden="true">${items(s).map((i) => `<i class="${isFound(i, s) ? 'on' : ''}"></i>`).join('')}</span>`;
@@ -103,15 +120,19 @@ export function createLearning({ tour, refresh, toast, onPickStage, onLeaveStage
       const f = isFound(id);
       return `<li class="${f ? 'found' : id === tg ? 'current' : ''}">${f ? (dishes ? emojiImg(dishes[i % dishes.length]) : pic(id)) : ''}</li>`;
     }).join('');
-    $('#m-find').textContent = pilot() && tg ? t(quest ? 'findSeen' : 'findPerson') : '';
+    const st = tg || ready() ? null : nextStation();      // every word learned, but a minigame is still open
+    $('#m-find').textContent = pilot() && tg ? t(quest ? 'findSeen' : S.stations ? 'findThing' : 'findPerson') : '';
     $('#m-dots').setAttribute('aria-label', t('inProgress', num(foundIn().length), num(items().length)));
-    $('#btn-act').classList.toggle('hidden', !allFound());
+    $('#btn-act').classList.toggle('hidden', !ready());
     $('#btn-hint').classList.toggle('hidden', !tg || !!quest);
     $('#btn-other').classList.toggle('hidden', !tg || !!quest);
     $('#btn-other').disabled = remaining().length < 2;
     // the picture is the word to find; once everything is found it gives way to a sentence (the play button is below)
     $('#btn-listen').classList.toggle('hidden', !tg);
-    if (!tg) {
+    if (st) {
+      $('#m-word').innerHTML = `<span class="m-done">${esc(L(st.title))}</span>`;
+      $('#m-hint').classList.add('hidden');
+    } else if (!tg) {
       $('#m-word').innerHTML = `<span class="m-done">${esc(L(S.foundAll))}</span>`;
       $('#m-hint').classList.add('hidden');
     } else {
@@ -134,7 +155,10 @@ export function createLearning({ tour, refresh, toast, onPickStage, onLeaveStage
       else toast(t('actWrong'), 'warn');
       return;
     }
+    const st = stations().find((x) => x.item === item);      // e.g. the hand pump: first its word, then its minigame
+    if (st && isFound(item)) { openStation(st.id); return; }
     showWord(item);
+    if (st) afterCard = () => openStation(st.id);
   }
   const viewingItem = () => viewing;
   function markFound(item) {
@@ -143,8 +167,7 @@ export function createLearning({ tour, refresh, toast, onPickStage, onLeaveStage
     P.skip = 0; hint = false; save();
     render(); refresh();
   }
-  const hintItem = () => (S && hint ? target() : null);
-  const pendingNodeIds = () => (S ? S.spots.filter((sp) => !isFound(sp.item)).map((sp) => sp.node) : []);
+  const pendingNodeIds = () => (S ? [...S.spots.filter((sp) => !isFound(sp.item)), ...stations().filter((st) => !gameDone(st.id))].map((x) => x.node) : []);
 
   // ---------------------------------------------------------------- word card: picture | Tharu -> Nepali -> English
   // Pilot: the card opens beside the person (the view turns to them, main.js), without the picture (the person is
@@ -206,12 +229,13 @@ export function createLearning({ tour, refresh, toast, onPickStage, onLeaveStage
   function closeWord() {
     stopVoice();
     setMode('');
-    const was = viewing;
-    viewing = null;
+    const was = viewing, then = afterCard;
+    viewing = null; afterCard = null;
     closeModal($('#word-card'));
     if (!was || !pilot()) return;
     onWordClose();
     refresh();
+    if (then && S && isFound(was)) then();
   }
 
   // ---------------------------------------------------------------- pilot: 3D object and culture window inside the card
@@ -270,7 +294,7 @@ export function createLearning({ tour, refresh, toast, onPickStage, onLeaveStage
     const fallback = () => {
       if ($('#word-card').dataset.mode !== 'culture') return;
       // no clip yet: a still that reads as a video (play mark + "coming soon"), so the slot is visible in the prototype
-      $('.wc-culture', pane).innerHTML = `<div class="wc-poster" aria-hidden="true"><img src="${esc(c.photo)}" alt="">
+      $('.wc-culture', pane).innerHTML = `<div class="wc-poster${c.cover ? ' cover' : ''}" aria-hidden="true"><img src="${esc(c.photo)}" alt="">
         <span class="wc-play">${icon('play')}</span><span class="wc-soon">${icon('video')}${esc(t('videoSoon'))}</span></div><p lang="ne">${esc(c.caption.ne)} <button class="icon-btn" data-say-cap aria-label="${esc(t('listen'))}">${icon('volume')}</button></p>${trLine(c.caption)}`;
     };
     pane.innerHTML = '<div class="wc-culture"></div>';   // closed with the card's own X, which ends the clip (wc-close below)
@@ -288,9 +312,25 @@ export function createLearning({ tour, refresh, toast, onPickStage, onLeaveStage
     v.play().catch(() => {});        // blocked autoplay: the play button is there
   }
   function endCulture(item) {
-    quest = item;
+    if (W(item).person) quest = item;      // a thing seen in a clip needs no search
     closeWord();
     render(); refresh();
+  }
+
+  // ---------------------------------------------------------------- stations: the minigames in the scene (stations.js)
+  const stationGames = createStations({
+    tour, speak: (o) => speak(o), isFound: (item) => isFound(item),
+    learnWord: (item, then) => { showWord(item); afterCard = then; },
+    dotsHTML: () => items().map((id) => `<li class="${isFound(id) ? 'found' : ''}">${isFound(id) ? pic(id) : ''}</li>`).join(''),
+    onComplete: (st) => {
+      if (!gameDone(st.id)) P.games = { ...P.games, [S.id]: [...(P.games[S.id] || []), st.id] };
+      save(); render(); refresh();
+    },
+    onFinish: () => { if (ready()) $('#btn-act').focus(); },
+  });
+  function openStation(id) {
+    const st = stations().find((x) => x.id === id);
+    if (st) stationGames.open(st, S);
   }
 
   // ---------------------------------------------------------------- stage game -> stamp
@@ -308,7 +348,7 @@ export function createLearning({ tour, refresh, toast, onPickStage, onLeaveStage
     },
     onFinish: () => openPassport({ stamped: newStamp, back: true }),
   });
-  function openActivity() { if (S && allFound()) activities.open(S); }
+  function openActivity() { if (S && ready()) activities.open(S); }
 
   // ---------------------------------------------------------------- passport: stamps + the words found so far
   function openPassport({ stamped = null, back = false } = {}) {
@@ -356,6 +396,8 @@ export function createLearning({ tour, refresh, toast, onPickStage, onLeaveStage
     $('#stage-intro').classList.toggle('pilot', !!ask);
     $('#si-title').textContent = ask ? ask.ne : S.title.ne;
     $('#si-tr').textContent = tr(ask || S.title);
+    $('[data-i18n="howTap"]').textContent = t(S.stations ? 'howTapThing' : 'howTap');
+    $('[data-i18n="howWhy"]').textContent = t(S.stations ? 'howWhyThing' : 'howWhy');
     $('#si-items').innerHTML = items().map((id) => `<li>${pic(id)}</li>`).join('');
     openModal($('#stage-intro'), '#si-start');
     introAt = performance.now();
@@ -376,7 +418,7 @@ export function createLearning({ tour, refresh, toast, onPickStage, onLeaveStage
   });
   $('#si-back').addEventListener('click', () => { closeModal($('#stage-intro')); onLeaveStage(); });
 
-  function setStage(id) { S = stageById(id); hint = false; quest = null; P.skip = 0; render(); }
+  function setStage(id) { S = stageById(id); hint = false; quest = null; afterCard = null; P.skip = 0; render(); }
   function reset() { P = fresh(); hint = false; save(); render(); renderLanding(); }
   // another tab changed or cleared the progress: follow it, so this tab does not write its older copy back later
   window.addEventListener('storage', (e) => {
@@ -402,7 +444,7 @@ export function createLearning({ tour, refresh, toast, onPickStage, onLeaveStage
   $('#pp-stages').addEventListener('click', () => { closeModal($('#passport')); onLeaveStage(); });
 
   return {
-    render, renderLanding, itemState, tapItem, hintItem, pendingNodeIds, openPassport, closeWord, viewingItem,
+    render, renderLanding, itemState, tapItem, hintTarget, pendingNodeIds, openStation, stationDone: (id) => gameDone(id), openPassport, closeWord, viewingItem,
     openCulture: openCultureOf, cultureSeen: (item) => cultureSeen.has(item), openObject,
     showIntro, setStage, reset, stage: () => S,
   };

@@ -9,8 +9,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=terms1">
-  <script type="importmap">{"imports": {"playcanvas": "./vendor/playcanvas.mjs", "./src/activities.js": "./src/activities.js?v=pilot1m", "./src/align.js": "./src/align.js?v=pilot1m", "./src/audio.js": "./src/audio.js?v=pilot1m", "./src/emoji.js": "./src/emoji.js?v=pilot1m", "./src/i18n.js": "./src/i18n.js?v=terms1", "./src/icons.js": "./src/icons.js?v=lite1", "./src/learn.js": "./src/learn.js?v=pilot1m", "./src/model3d.js": "./src/model3d.js?v=pilot1m", "./src/offline.js": "./src/offline.js?v=pilot1m", "./src/ui.js": "./src/ui.js?v=pilot1m"}}</script>
+  <link rel="stylesheet" href="styles.css?v=s2b">
+  <script type="importmap">{"imports": {"playcanvas": "./vendor/playcanvas.mjs", "./src/activities.js": "./src/activities.js?v=pilot1m", "./src/align.js": "./src/align.js?v=pilot1m", "./src/audio.js": "./src/audio.js?v=pilot1m", "./src/emoji.js": "./src/emoji.js?v=pilot1m", "./src/i18n.js": "./src/i18n.js?v=s2b", "./src/icons.js": "./src/icons.js?v=lite1", "./src/learn.js": "./src/learn.js?v=s2b", "./src/model3d.js": "./src/model3d.js?v=pilot1m", "./src/offline.js": "./src/offline.js?v=s2b", "./src/stations.js": "./src/stations.js?v=s2b", "./src/ui.js": "./src/ui.js?v=pilot1m"}}</script>
 </head>
 <body>
   <canvas id="app" aria-label="360° / 3D"></canvas>
@@ -108,6 +108,26 @@
     </div>
   </div>
 
+  <!-- ============ station: a minigame at a place in the village (before the word card, which opens on top of it) ============ -->
+  <div id="station" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="st-title">
+    <div class="modal-card st-card">
+      <h3 id="st-title" class="sr-only"></h3>
+      <div class="act-head">
+        <button id="st-listen" class="icon-btn go" data-icon="volume" data-i18n-aria="listen"></button>
+        <div class="act-prompt"><p id="st-prompt-ne" lang="ne" aria-live="polite"></p><p id="st-prompt-tr" class="tr-line"></p></div>
+        <button id="st-close" class="icon-btn ghost" data-icon="x" data-i18n-aria="close"></button>
+      </div>
+      <div id="st-scene" class="st-scene"></div>
+      <div class="st-side">
+        <ol id="st-steps" class="qz-dots" aria-hidden="true"></ol>
+        <ul id="st-tools" class="st-tools"></ul>
+        <p id="st-feedback" class="feedback" role="status" aria-live="polite"></p>
+        <button id="st-next" class="btn btn-go hidden" data-icon="check"><span data-i18n="next"></span></button>
+        <ol id="st-dots" class="dots" role="list"></ol>
+      </div>
+    </div>
+  </div>
+
   <!-- ============ word card: Tharu -> Nepali -> English ============ -->
   <div id="word-card" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="wc-ne">
     <div class="modal-card word-card">
@@ -177,6 +197,6 @@
     </div>
   </div>
 
-   <script type="module" src="src/main.js?v=terms1"></script>
+   <script type="module" src="src/main.js?v=s2b"></script>
 </body>
 </html>

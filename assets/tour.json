@@ -69,6 +69,11 @@
    "ne": "सानहाक भवनको ढोका",
    "ko": "산학협력관 입구",
    "en": "Industry-Academia Hall entrance"
+  },
+  "village": {
+   "ne": "गाउँको नमुना दृश्य",
+   "en": "Sample village scene",
+   "ko": "마을 예시 장면"
   }
  },
  "words": {
@@ -254,6 +259,51 @@
     "ne": "पिउने पानी सधैँ छोपेर राखौँ।",
     "en": "Always keep drinking water covered.",
     "ko": "마실 물은 항상 뚜껑을 덮어 둬요."
+   },
+   "model": {
+    "glb": "assets/models/ghaito.glb",
+    "item": "pot",
+    "label": {
+     "ne": "घैँटो",
+     "en": "Clay pot",
+     "ko": "물항아리"
+    },
+    "facts": [
+     {
+      "k": "water",
+      "v": {
+       "ne": "घैँटोमा पानी राख्छौँ।",
+       "en": "We keep water in the pot.",
+       "ko": "항아리에 물을 담아요."
+      }
+     },
+     {
+      "k": "clay",
+      "v": {
+       "ne": "घैँटो माटोबाट बनाइन्छ।",
+       "en": "The pot is made of clay.",
+       "ko": "항아리는 흙으로 빚어요."
+      }
+     },
+     {
+      "k": "carry",
+      "v": {
+       "ne": "घैँटोमा पानी बोकेर ल्याउँछौँ।",
+       "en": "We carry water home in the pot.",
+       "ko": "항아리에 물을 담아 날라요."
+      }
+     }
+    ]
+   },
+   "culture": {
+    "mp4": "",
+    "photo": "assets/stage2/video-still.webp",
+    "cover": true,
+    "caption": {
+     "ne": "गाउँमा चापाकलबाट पानी ल्याउँछौँ र सफा घैँटोमा छोपेर राख्छौँ।",
+     "en": "In the village we bring water from the hand pump and keep it covered in a clean pot.",
+     "ko": "마을에서는 손 펌프에서 물을 길어 와 깨끗한 항아리에 덮어 둬요."
+    }
    }
   },
   "soap": {
@@ -1292,7 +1342,9 @@
    "emoji": "🧼",
    "color": "#2f6aa3",
    "nodes": [
-    "ou_154719"
+    "s2_pump",
+    "s2_path",
+    "s2_wash"
    ],
    "title": {
     "ne": "शरीर र सरसफाइ",
@@ -1344,39 +1396,39 @@
    "spots": [
     {
      "item": "pump",
-     "node": "ou_154719",
-     "u": 0.53,
-     "ground": 8.5
-    },
-    {
-     "item": "pot",
-     "node": "ou_154719",
-     "u": 0.505,
-     "ground": 8
+     "node": "s2_pump",
+     "u": 0.5,
+     "v": 0.485,
+     "dist": 6,
+     "pin": true
     },
     {
      "item": "soap",
-     "node": "ou_154719",
-     "u": 0.55,
-     "ground": 8
-    },
-    {
-     "item": "toothbrush",
-     "node": "ou_154719",
-     "u": 0.567,
-     "ground": 8.3
-    },
-    {
-     "item": "comb",
-     "node": "ou_154719",
-     "u": 0.475,
-     "ground": 7
+     "node": "s2_pump",
+     "game": "wash"
     },
     {
      "item": "nailcutter",
-     "node": "ou_154719",
-     "u": 0.455,
-     "ground": 6.8
+     "node": "s2_pump",
+     "game": "wash"
+    },
+    {
+     "item": "pot",
+     "node": "s2_path",
+     "u": 0.23,
+     "v": 0.59,
+     "dist": 4,
+     "pin": true
+    },
+    {
+     "item": "toothbrush",
+     "node": "s2_wash",
+     "game": "care"
+    },
+    {
+     "item": "comb",
+     "node": "s2_wash",
+     "game": "care"
     }
    ],
    "activity": {
@@ -1466,7 +1518,75 @@
      }
     ]
    },
-   "start": "ou_154719"
+   "start": "s2_pump",
+   "pilot": true,
+   "story": {
+    "draft": "New Nepali texts of this stage (story, stations.js, video) are a draft; check with Nepali and Tharu teachers.",
+    "ask": {
+     "ne": "साथीलाई विद्यालय जान तयार गरौँ! हात धोऔँ, दाँत माझौँ र कपाल कोरौँ।",
+     "en": "Let's get our friend ready for school! Wash hands, brush teeth and comb hair.",
+     "ko": "친구가 학교 갈 준비를 도와줘요! 손을 씻고, 이를 닦고, 머리를 빗어요."
+    },
+    "thanks": {
+     "ne": "साथी सफा र तयार भयो। धन्यवाद!",
+     "en": "Our friend is clean and ready. Thank you!",
+     "ko": "친구가 깨끗해졌어요. 고마워요!"
+    }
+   },
+   "stations": [
+    {
+     "id": "wash",
+     "node": "s2_pump",
+     "item": "pump",
+     "title": {
+      "ne": "हात धोऔँ",
+      "en": "Wash hands",
+      "ko": "손 씻기"
+     },
+     "done": {
+      "ne": "हात सफा भयो! अब अगाडि जाऔँ।",
+      "en": "Clean hands! Let's walk on.",
+      "ko": "손이 깨끗해졌어요! 앞으로 가 봐요."
+     }
+    },
+    {
+     "id": "care",
+     "node": "s2_wash",
+     "u": 0.505,
+     "v": 0.545,
+     "dist": 5,
+     "pic": "assets/stage2/friend.webp",
+     "title": {
+      "ne": "साथीलाई तयार गरौँ",
+      "en": "Get our friend ready",
+      "ko": "친구 준비 돕기"
+     },
+     "done": {
+      "ne": "दाँत र कपाल सफा भयो!",
+      "en": "Clean teeth and neat hair!",
+      "ko": "이와 머리가 깨끗해졌어요!"
+     }
+    }
+   ],
+   "props": [
+    {
+     "item": "pot",
+     "node": "s2_path",
+     "u": 0.231,
+     "v": 0.675,
+     "dist": 4,
+     "h": 0
+    }
+   ],
+   "videos": [
+    {
+     "item": "pot",
+     "node": "s2_path",
+     "u": 0.375,
+     "v": 0.5,
+     "dist": 6
+    }
+   ]
   },
   {
    "id": "day",
@@ -2715,6 +2835,79 @@
    "walkRadius": 5,
    "splatBytes": 10710142,
    "panoBytes": 1240227
+  },
+  {
+   "id": "s2_pump",
+   "label": "2-1",
+   "set": "village",
+   "zone": "village",
+   "media": "360",
+   "pano": "assets/panos/s2_pump.jpg",
+   "thumb": "assets/thumbs/s2_pump.jpg",
+   "position": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "yaw": 13.5,
+   "camHeight": 1.55,
+   "links": [
+    "s2_path"
+   ],
+   "look": {
+    "u": 0.53,
+    "up": 0.5,
+    "pitch": -10
+   }
+  },
+  {
+   "id": "s2_path",
+   "label": "2-2",
+   "set": "village",
+   "zone": "village",
+   "media": "360",
+   "pano": "assets/panos/s2_path.jpg",
+   "thumb": "assets/thumbs/s2_path.jpg",
+   "position": [
+    4.388,
+    0.0,
+    -4.092
+   ],
+   "yaw": 7.0,
+   "camHeight": 1.55,
+   "links": [
+    "s2_pump",
+    "s2_wash"
+   ],
+   "look": {
+    "u": 0.285,
+    "up": 0.23,
+    "pitch": -14
+   }
+  },
+  {
+   "id": "s2_wash",
+   "label": "2-3",
+   "set": "village",
+   "zone": "village",
+   "media": "360",
+   "pano": "assets/panos/s2_wash.jpg",
+   "thumb": "assets/thumbs/s2_wash.jpg",
+   "position": [
+    4.597,
+    0.0,
+    -10.088
+   ],
+   "yaw": 99.0,
+   "camHeight": 1.55,
+   "links": [
+    "s2_path"
+   ],
+   "look": {
+    "u": 0.45,
+    "up": 0.505,
+    "pitch": -10
+   }
   }
  ]
 }

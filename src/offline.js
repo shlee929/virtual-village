@@ -87,7 +87,8 @@ export function setupOffline({ tour, toast }) {
     render();
   }
 
-  const nodes = tour.nodes.filter((n) => n.splat && n.splatBytes);
+  const used = new Set(tour.stages.flatMap((s) => s.nodes));      // a spot no stage uses is not worth the download
+  const nodes = tour.nodes.filter((n) => n.splat && n.splatBytes && used.has(n.id));
   const total = nodes.reduce((s, n) => s + n.splatBytes, 0);
   const saved = new Set();
   let state = 'idle';           // idle | busy | done | failed
